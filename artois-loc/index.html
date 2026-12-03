@@ -532,7 +532,7 @@ const img=id=>'<img src="/_blob/'+encodeURIComponent(id)+'" alt="">';
 /* ---------- calculs ---------- */
 const sortedIds=()=>{const t=today();return new Set(locs.filter(l=>l.statut==='en_cours'&&l.depart<=t).flatMap(l=>(l.items||[]).map(i=>i.id)))};
 function nextResa(){const t=today(),m=new Map();locs.filter(l=>l.statut==='en_cours'&&l.depart>t).sort((a,b)=>a.depart.localeCompare(b.depart)).forEach(l=>(l.items||[]).forEach(i=>{if(!m.has(i.id))m.set(i.id,l)}));return m}
-function busyOn(dep,hd,ret,hr,skip){const a=mins(dep,hd),b=mins(ret,hr),m=new Map();locs.forEach(l=>{if(l.statut!=='en_cours'||l.id===skip)return;const s=mins(l.depart,l.departHeure),e0=mins(l.retourPrevu,l.retourHeure||'23:59'),e=l.depart<=today()&&e0<=mins(today(),nowH())?Infinity:e0;if(s<b&&a<e)(l.items||[]).forEach(i=>{if(!m.has(i.id))m.set(i.id,l)})});resaList().forEach(x=>{if(x.key===prefill?.key||x.r<today())return;if(mins(x.d,'00:00')<b&&a<mins(x.r,'23:59'))(x.items||[]).forEach(id=>{if(!m.has(id))m.set(id,{resa:1,depart:x.d,retourPrevu:x.r,items:[]})})});return m}
+function busyOn(dep,hd,ret,hr,skip){const a=mins(dep,hd),b=mins(ret,hr),m=new Map();locs.forEach(l=>{if(l.statut!=='en_cours'||l.id===skip)return;const s=mins(l.depart,l.departHeure),e0=mins(l.retourPrevu,l.retourHeure||'23:59'),e=l.depart<=today()&&e0<=mins(today(),nowH())?Math.max(e0,mins(today(),'23:59')):e0;if(s<b&&a<e)(l.items||[]).forEach(i=>{if(!m.has(i.id))m.set(i.id,l)})});resaList().forEach(x=>{if(x.key===prefill?.key||x.r<today())return;if(mins(x.d,'00:00')<b&&a<mins(x.r,'23:59'))(x.items||[]).forEach(id=>{if(!m.has(id))m.set(id,{resa:1,depart:x.d,retourPrevu:x.r,items:[]})})});return m}
 const busyTxt=l=>l.resa?'réservé en ligne du '+fr(l.depart).slice(0,5)+' au '+fr(l.retourPrevu).slice(0,5):l.depart>today()?'réservé du '+fr(l.depart).slice(0,5)+' au '+fr(l.retourPrevu).slice(0,5):'déjà sorti';
 function status(l){const t=today();if(l.retourPrevu<t)return'late';if(l.retourPrevu===t)return(l.retourHeure&&nowH()>l.retourHeure)?'late':'today';return''}
 
@@ -1046,8 +1046,8 @@ function autoCM(){if(cmode||parc.length||locs.length||clients.length)return;if([
 function catStatus(it,a,b){
   const t=today();if(it.etat==='En panne')return{k:'no',txt:'Indisponible',sub:'En maintenance'};
   const A=tms(a,'00:00'),B=tms(b,'23:59');
-  for(const x of it.busy||[]){const st=x.d<=t,S=tms(x.d,x.dh||'00:00'),E=st&&x.r<t?Infinity:tms(x.r,x.rh||'23:59');
-    if(S<=B&&A<E)return st?{k:'no',txt:'Indisponible',sub:E===Infinity?'Retour en attente':'De retour le '+frH(x.r,x.rh)}:{k:'res',txt:'Déjà réservé',sub:'Du '+fr(x.d).slice(0,5)+' au '+fr(x.r).slice(0,5)}}
+  for(const x of it.busy||[]){const st=x.d<=t,late=st&&x.r<t,S=tms(x.d,x.dh||'00:00'),E=late?tms(t,'23:59'):tms(x.r,x.rh||'23:59');
+    if(S<=B&&A<E)return st?{k:'no',txt:'Indisponible',sub:late?'Retour en attente':'De retour le '+frH(x.r,x.rh)}:{k:'res',txt:'Déjà réservé',sub:'Du '+fr(x.d).slice(0,5)+' au '+fr(x.r).slice(0,5)}}
   const nx=(it.busy||[]).filter(x=>x.d>b)[0];return{k:'ok',txt:'Disponible',sub:nx?'Prochaine réservation le '+fr(nx.d).slice(0,5):''};
 }
 
