@@ -1087,7 +1087,7 @@ const qMatch=(txt,q)=>{const H=norm(txt).split(/[^a-z0-9]+/).map(stem).join(' ')
 const catIcon=c=>{const n=norm(c);return /gonfl|chateau/.test(n)?'castle':/clim|ventil|chauff/.test(n)?'snow':/loisir|ski|sport/.test(n)?'mount':/even|fete|recep/.test(n)?'party':/remorq/.test(n)?'truck':'tool'};
 const catPhoto=c=>{const m=WCATS.find(x=>sameCat(x[0],c));return m&&m[1]?'img/'+m[1]+'.jpg':''};
 /* Photo d'un article : photo spécifique si le nom correspond, sinon photo de sa catégorie, sinon pictogramme. */
-function itemPhoto(i){const n=norm(i.nom);if(/karcher|nettoyeur/.test(n))return 'img/nettoyeur.jpg';if(/remorque/.test(n))return 'img/remorque.jpg';if(/transpalette/.test(n))return 'img/manutention.jpg';if(/makita|perceuse|visseuse/.test(n))return 'img/perceuse.jpg';if(/mini.?pelle/.test(n))return 'img/minipelle.jpg';return ''}
+function itemPhoto(i){const n=norm(i.nom);if(/igloo|porte.?ski/.test(n))return 'img/igloo.jpg';if(/karcher|nettoyeur/.test(n))return 'img/nettoyeur.jpg';if(/remorque/.test(n))return 'img/remorque.jpg';if(/transpalette/.test(n))return 'img/manutention.jpg';if(/makita|perceuse|visseuse/.test(n))return 'img/perceuse.jpg';if(/mini.?pelle/.test(n))return 'img/minipelle.jpg';return ''}
 const perTxt=(a,b)=>a===b?'le '+fr(a):'du '+fr(a)+' au '+fr(b);
 const pillK=k=>k==='ok'?'ok':k==='no'?'late':'today';
 const media=(src,c,cls)=>src?'<div class="w-ph '+(cls||'')+'"><img src="'+src+'" alt="" loading="lazy"></div>':'<div class="w-ph w-ico '+(cls||'')+'" aria-hidden="true">'+wI(catIcon(c))+'<small>'+esc(c||'Divers')+'</small></div>';
