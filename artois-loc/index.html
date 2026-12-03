@@ -1178,7 +1178,7 @@ function pHome(){const it=catIt(),[a,b]=catPer(),ok=it.filter(i=>catStatus(i,tod
   return '<section class="w-hero"><div class="w-in"><p class="w-badge">'+wI('pin')+'Location de matériel · '+esc(SITE.zone)+'</p><h1>Tout se loue,<br><em>tout simplement.</em></h1><p class="w-hl">Outillage, manutention, nettoyage, remorques, événementiel : louez à la journée, avec la disponibilité en direct.</p>'+
   '<div class="w-hb"><button class="b p" data-sp="produits">'+wI('search')+'Découvrir le matériel</button><button class="b w-gh" data-sp="devis">Mon panier</button></div>'+
   '<ul class="w-trust"><li>'+wI('shield')+'Matériel vérifié et entretenu</li><li>'+wI('bolt')+'Disponibilité en direct</li><li>'+wI('users')+'Particuliers &amp; professionnels</li></ul></div></section>'+
-  '<div class="w-in w-sw">'+wSearch()+(it.length?'<p class="w-live"><i></i><b>'+ok.length+'</b> matériel'+(ok.length>1?'s':'')+' disponible'+(ok.length>1?'s':'')+' aujourd\'hui sur '+it.length+'</p>':'')+'</div>'+
+  '<div class="w-in w-sw">'+wSearch()+'</div>'+
   '<section class="w-sec w-in">'+wTitle('Nos catégories','<button class="w-more" data-sp="produits">Voir tout le catalogue'+wI('arrow')+'</button>')+'<div class="w-cats">'+cats.map(card).join('')+'</div></section>'+
   (ok.length?'<section class="w-sec w-in">'+wTitle('Matériels disponibles','<button class="w-more" data-sp="produits">Voir plus'+wI('arrow')+'</button>')+'<div class="w-grid">'+ok.slice(0,8).map(i=>wCard(i,a,b)).join('')+'</div></section>':'')+
   '<section class="w-sec w-in"><div class="w-how rv"><div class="w-howt"><h2>Comment louer<br>chez <em>Artois Loc</em> ?</h2><p>Une location simple et rapide.</p><button class="b p" data-sp="comment">En savoir plus</button></div>'+wSteps()+'</div></section>'+
