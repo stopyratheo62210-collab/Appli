@@ -241,6 +241,8 @@ a.b.p.ca{background:var(--o);color:#fff;box-shadow:0 4px 16px rgba(254,105,1,.3)
 .catc h2{font-size:24px;font-style:italic;margin-bottom:6px}.catc p{margin:6px 0}
 .creq{border-top:1px solid var(--line);padding-top:10px;margin-top:4px}.creq p{margin:6px 0;font-size:15px}.creq textarea{font-size:15px}.creq .sel{user-select:all;overflow-wrap:anywhere}
 button.ca{width:100%;border:0;cursor:pointer}
+.dem{border-color:rgba(254,105,1,.45)}.dq{padding:10px 0;border-bottom:1px solid var(--line)}.dq:last-child{border-bottom:0}.dq .row strong{font-size:17px}.sel{user-select:all}
+.creq.ok{color:var(--ok)}.creq.ok p{color:var(--ink)}.creq label{margin-top:8px}
 </style>
 </head>
 <body data-view="accueil">
@@ -414,6 +416,7 @@ function vSortie(){
   '<div class="sum"><span>Total location</span><span class="num" id="sSum">0 €</span></div>'+
   '<div class="btns"><button class="b p" type="submit">Valider la sortie</button></div></form>';
   setupSig();recalc({id:'init'});
+  if(prefill){const P=prefill;$('#cNom').value=P.nom||'';$('#cTel').value=P.tel||'';$('#cMail').value=P.email||'';const cb=document.querySelector('input[name=it][value="'+CSS.escape(P.itemId||'')+'"]');if(P.d>=today()){$('#dDep').value=P.d;$('#dRet').value=P.r||P.d;recalc($('#dRet'))}if(cb&&!cb.disabled){cb.checked=true;recalc()}$('#cInfo').textContent='Pré-rempli depuis la demande de '+(P.nom||'')+'. Vérifie les heures et le prix.'}
 }
 function vParc(){
   const out=sortedIds(),rz=nextResa(),e=parc.find(p=>p.id===editId)||{};
@@ -494,7 +497,8 @@ function todoList(){
   const nc=act.filter(p=>!p.caution).length;if(nc)al.push({ic:'tag',t:'Caution manquante',s:nc+' matériel(s) dans le parc',e:'À compléter',go:'parc'});
   return al;
 }
-function bell(){const D=dash(),n=D.late.length+D.tod.length+todoList().length;$('#bellN').textContent=n?String(n):''}
+function pendDem(){const done=new Set(regl.demTraitees||[]);return dems.flatMap(d=>(d.reqs||[]).map(r=>({...r,key:d.id+':'+r.id}))).filter(r=>!done.has(r.key)).sort((a,b)=>String(b.le).localeCompare(String(a.le)))}
+function bell(){const D=dash(),n=D.late.length+D.tod.length+todoList().length+pendDem().length;$('#bellN').textContent=n?String(n):''}
 function activities(){
   const ev=[],cn=l=>l.client?.nom||'Client',first=new Map();
   locs.forEach(l=>{
@@ -521,7 +525,9 @@ function vAccueil(){
   let h='<div class="dh"><div><h1>Tableau de bord</h1><div class="sub">'+esc(dstr[0].toUpperCase()+dstr.slice(1))+' · '+nowH().replace(':','h')+'</div></div><span class="state '+st[0]+'"><i></i>'+esc(st[1])+'</span></div>';
   const kc=(tg,ic,icc,lab,val,vc,sub,chev)=>'<button class="kc" '+tg+'><span class="ki '+icc+'">'+ic+'</span><span><span class="kl">'+lab+'</span><b class="num '+vc+'">'+val+'</b><small>'+sub+'</small></span>'+(chev?'<span class="ch">'+IC.chev+'</span>':'')+'</button>';
   const nx=D.upcoming[0],ol=D.late[0];
-  h+='<div class="k4">'+
+  const pd=pendDem();
+  const demBlk=pd.length?'<div class="blk dem" id="demandes"><div class="bh"><h2>'+IC.mail+'Demandes de location</h2><span class="cnt">'+pd.length+' nouvelle'+(pd.length>1?'s':'')+'</span></div>'+pd.map(r=>'<div class="dq"><div class="row"><strong>'+esc(r.item?.nom)+'</strong><span class="meta">'+esc(whenTs(isoMs(r.le)))+'</span></div><div class="meta">'+esc(r.d===r.r?'Le '+fr(r.d):'Du '+fr(r.d)+' au '+fr(r.r))+'</div><div><b>'+esc(r.nom)+'</b> · <span class="sel">'+esc(r.tel)+'</span>'+(r.email?' · <span class="sel">'+esc(r.email)+'</span>':'')+'</div>'+(r.msg?'<div class="meta">« '+esc(r.msg)+' »</div>':'')+'<div class="btns"><button class="b p" data-demgo="'+esc(r.key)+'">Créer la sortie</button><button class="b" data-demok="'+esc(r.key)+'">Marquer comme traitée</button></div></div>').join('')+'</div>':'';
+  h+=demBlk+'<div class="k4">'+
     kc('data-scroll="stats"','€','eur','CA du mois',eur(M.tot),'o',(eM===null?'<span class="nu">Pas de comparaison</span>':'<span class="'+(eM>=0?'up':'dn')+'">'+(eM>=0?'↑ +':'↓ ')+eM+' %</span> vs mois dernier à date')+'<span class="sl">Aujourd\'hui <b>'+eur(caJ)+'</b></span>',1)+
     kc('data-go="cours"',IC.cal,'','Locations actives',D.actives.length,'',nMat+' matériel'+s(nMat)+' sorti'+s(nMat)+' · '+nCli+' client'+s(nCli)+'<span class="sl"><b>'+eur(encours)+'</b> en cours</span>',1)+
     kc('data-scroll="retours"',IC.back,'','À récupérer',D.tod.length,'',(D.tod.length?'Retour'+s(D.tod.length)+' prévu'+s(D.tod.length)+' aujourd\'hui':'Aucun retour aujourd\'hui')+(nx?'<span class="sl">Prochain : <b>'+esc(nx.retourPrevu===t?(nx.retourHeure||'').replace(':','h')||'aujourd\'hui':dayLab(nx.retourPrevu))+'</b></span>':''),1)+
@@ -720,6 +726,8 @@ document.addEventListener('click',async e=>{
   if(t.id==='cmPrev'){setCM(true,true);return}
   if(t.id==='cmBack'){setCM(false);return}
   if(t.id==='cmCopy'){try{await navigator.clipboard.writeText(CM_URL);t.textContent='Lien copié ✓'}catch(_){t.textContent='Copie refusée'}return}
+  if(t.dataset.demok){const{id:_i,...rg}=regl,dt=[...(regl.demTraitees||[]),t.dataset.demok];regl={...regl,demTraitees:dt};await save('reglages','general',{...rg,demTraitees:dt});render();return}
+  if(t.dataset.demgo){const r=pendDem().find(x=>x.key===t.dataset.demgo);if(r){prefill={key:r.key,nom:r.nom,tel:r.tel,email:r.email,itemId:r.item?.id,d:r.d,r:r.r};selClient=null;go('sortie')}return}
   if(t.dataset.rq){catReq=t.dataset.rq;catList();document.getElementById('rq-'+t.dataset.rq)?.scrollIntoView({behavior:'smooth',block:'center'});return}
   if(t.dataset.rqcopy){const ta=document.getElementById('rq-'+t.dataset.rqcopy);try{await navigator.clipboard.writeText(ta.value);t.textContent='Message copié ✓'}catch(_){ta.focus();ta.select();t.textContent='Sélectionné : copiez-le'}return}
   if(t.dataset.cat!==undefined){catCat=t.dataset.cat;document.querySelectorAll('[data-cat]').forEach(x=>x.setAttribute('aria-pressed',x.dataset.cat===catCat));catList();return}
@@ -746,6 +754,13 @@ document.addEventListener('click',async e=>{
   if(t.dataset.copy){const l=locs.find(x=>x.id===t.dataset.copy);try{await navigator.clipboard.writeText(bon(l));t.textContent='Copié ✓'}catch(_){t.textContent='Copie refusée'}}
 });
 document.addEventListener('submit',async e=>{
+  if(e.target.dataset.rqf){e.preventDefault();const f=e.target,id=f.dataset.rqf,it=(catDoc?.items||[]).find(x=>x.id===id),btn=f.querySelector('[type=submit]'),[a,b]=catPer(),v=k=>(document.getElementById(k+'-'+id)?.value||'').trim();
+    const nom=v('rn'),tel=v('rt');if(!nom||telD(tel).length<6){document.getElementById('rx-'+id).textContent='Indiquez votre nom et un numéro de téléphone valide.';return}
+    btn.disabled=true;btn.textContent='Envoi…';
+    try{const ref=db.collection('demandes').doc(uid);let old=[];try{const g=await ref.get();const dd=g&&(typeof g.data==='function'?g.data():g);old=(dd&&dd.reqs)||[]}catch(_){}
+      await ref.set({reqs:[...old.slice(-19),{id:newId(),le:new Date().toISOString(),item:{id,nom:it?.nom||''},d:a,r:b,nom:nom.slice(0,80),tel:tel.slice(0,30),email:v('re').slice(0,100),msg:v('rm').slice(0,500)}]});
+      sentReq[id]=tel;catList()}catch(err){btn.disabled=false;btn.textContent='Envoyer la demande';document.getElementById('rx-'+id).textContent='Envoi impossible ('+(err?.code||'erreur')+'). Écrivez-nous à '+CONTACT+'.'}
+    return}
   e.preventDefault();if(busy)return;busy=true;const f=e.target,btn=f.querySelector('[type=submit]');btn.disabled=true;btn.textContent='Enregistrement…';
   try{
     const fail=m=>{busy=false;btn.disabled=false;btn.textContent=m};
@@ -781,6 +796,7 @@ document.addEventListener('submit',async e=>{
         depart:$('#dDep').value,departHeure:$('#hDep').value,retourPrevu:$('#dRet').value,retourHeure:$('#hRet').value,
         nbJours:+$('#nbJ').value||1,prixJourLoc:+$('#sPj').value||0,total:+$('#sTot').value||0,caution:+$('#sCau').value||0,cautionMode:$('#sMode').value,etatDepart:$('#sEtat').value.trim(),photosDepart:photos,signature:sig,creeLe:new Date().toISOString()};
       await save('locations',id,data);
+      if(prefill){const k=prefill.key;prefill=null;const{id:_i,...rg}=regl;const dt=[...(regl.demTraitees||[]),k];regl={...regl,demTraitees:dt};try{await save('reglages','general',{...rg,demTraitees:dt})}catch(_){}}
       busy=false;dirty=false;go('cours');
       if(wantMail&&data.client.email)sendMail({id,...data},'sortie',document.querySelector('[data-mail="'+id+'"]'));
       return;
@@ -800,7 +816,7 @@ document.addEventListener('submit',async e=>{
 
 /* ---------- espace client (catalogue public) ---------- */
 const CM_URL='https://claude.ai/artifact/JmMXYiTnwtHjj2NuDK7m3g#espace-client',CONTACT='artoislocation@gmail.com';
-let catReq=null,cmode=false,admPrev=false,catDoc=null,catQ='',catCat='',catOnly=false,catA='',catB='',pubT=0;const got=new Set();
+let catReq=null,uid=null,dems=[],prefill=null,sentReq={},cmode=false,admPrev=false,catDoc=null,catQ='',catCat='',catOnly=false,catA='',catB='',pubT=0;const got=new Set();
 /* Seules ces infos sortent vers le catalogue public : pas de client, pas de valeur d'achat, pas de chiffre d'affaires. */
 function catItems(){return parc.filter(p=>!p.archive).sort((a,b)=>(a.cat||'').localeCompare(b.cat||'')||a.nom.localeCompare(b.nom)).map(p=>({id:p.id,nom:p.nom||'',cat:p.cat||'',prixJour:+p.prixJour||0,caution:+p.caution||0,etat:p.etat||'Disponible',busy:locs.filter(l=>l.statut==='en_cours'&&(l.items||[]).some(i=>i.id===p.id)).map(l=>({d:l.depart,dh:l.departHeure||'',r:l.retourPrevu,rh:l.retourHeure||''})).sort((a,b)=>a.d.localeCompare(b.d))}))}
 function schedPub(){clearTimeout(pubT);pubT=setTimeout(pubCat,1200)}
@@ -820,7 +836,8 @@ function catList(){
   const all=items.map(i=>({...i,st:catStatus(i,a,b)})),list=all.filter(i=>(!catCat||i.cat===catCat)&&(!catQ||norm(i.nom+' '+i.cat).includes(norm(catQ)))&&(!catOnly||i.st.k==='ok'));
   const nOk=all.filter(i=>i.st.k==='ok').length,per=a===b?'le '+fr(a):'du '+fr(a)+' au '+fr(b);
   const body=i=>'Bonjour,\n\nJe souhaite louer : '+i.nom+'\nPériode : '+per+'\n\nNom :\nTéléphone :\n\nMerci.',mail=i=>'mailto:'+CONTACT+'?subject='+encodeURIComponent('Demande de location : '+i.nom+' ('+per+')')+'&body='+encodeURIComponent(body(i));
-  const req=i=>'<div class="creq"><p><b>1.</b> Copiez ce message et complétez votre nom et téléphone :</p><textarea id="rq-'+esc(i.id)+'" rows="7">'+esc(body(i))+'</textarea><div class="btns"><button type="button" class="b p" data-rqcopy="'+esc(i.id)+'">Copier le message</button></div><p><b>2.</b> Envoyez-le par e-mail à <b class="sel">'+CONTACT+'</b></p><p class="note"><a href="'+esc(mail(i))+'" target="_blank" rel="noopener">Ouvrir ma messagerie</a> (si votre appareil le permet)</p></div>';
+  const reqF=i=>sentReq[i.id]?'<div class="creq ok"><p><b>Demande envoyée ✓</b></p><p>Nous vous recontactons au '+esc(sentReq[i.id])+' pour confirmer la disponibilité et le prix.</p></div>':'<form class="creq" data-rqf="'+esc(i.id)+'"><p>Votre demande pour <b>'+esc(per)+'</b> :</p><label for="rn-'+esc(i.id)+'">Nom et prénom</label><input id="rn-'+esc(i.id)+'" required maxlength="80" autocomplete="name"><label for="rt-'+esc(i.id)+'">Téléphone</label><input id="rt-'+esc(i.id)+'" type="tel" inputmode="tel" required maxlength="30" autocomplete="tel"><label for="re-'+esc(i.id)+'">E-mail (facultatif)</label><input id="re-'+esc(i.id)+'" type="email" maxlength="100" autocomplete="email"><label for="rm-'+esc(i.id)+'">Message (facultatif)</label><textarea id="rm-'+esc(i.id)+'" maxlength="500" rows="3" placeholder="Livraison, horaires, questions…"></textarea><div class="btns"><button class="b p" type="submit">Envoyer la demande</button></div><p class="msg err" id="rx-'+esc(i.id)+'"></p></form>';
+  const req=i=>db&&uid?reqF(i):'<div class="creq"><p><b>1.</b> Copiez ce message et complétez votre nom et téléphone :</p><textarea id="rq-'+esc(i.id)+'" rows="7">'+esc(body(i))+'</textarea><div class="btns"><button type="button" class="b p" data-rqcopy="'+esc(i.id)+'">Copier le message</button></div><p><b>2.</b> Envoyez-le par e-mail à <b class="sel">'+CONTACT+'</b></p><p class="note"><a href="'+esc(mail(i))+'" target="_blank" rel="noopener">Ouvrir ma messagerie</a> (si votre appareil le permet)</p></div>';
   L.innerHTML='<p class="note catsum"><b>'+nOk+'</b> matériel'+(nOk>1?'s':'')+' disponible'+(nOk>1?'s':'')+' sur '+all.length+' '+esc(per)+'</p>'+
   (list.length?'<div class="cgrid">'+list.map(i=>'<article class="ci '+i.st.k+'"><div class="row"><h3>'+esc(i.nom)+'</h3><span class="pill '+(i.st.k==='ok'?'ok':i.st.k==='no'?'late':'today')+'">'+esc(i.st.txt)+'</span></div>'+
     '<div class="meta">'+esc(i.cat||'Divers')+(i.st.sub?' · '+esc(i.st.sub):'')+'</div>'+
@@ -849,10 +866,11 @@ render();setTimeout(()=>$('#v-accueil').classList.remove('fx'),900);
   try{assets=await claude.use('assets')}catch(_){assets=null}
   try{mcp=await claude.use('mcp')}catch(_){mcp=null}
   try{db=await claude.use('db')}catch(_){db=null}
+  try{const u=await claude.use('user');uid=u?await u.id():null}catch(_){uid=null}
   if(!db){clearTimeout(timer);if(!cmode)$('#banner').innerHTML='<div class="banner">Mode démo : connecte-toi à Claude pour enregistrer les locations.</div>';render();return}
-  const on=(col,set)=>db.collection(col).onSnapshot(s=>{clearTimeout(timer);if(!s.metadata.fromCache)$('#banner').innerHTML='';set(s.docs.map(d=>({id:d.id,...d.data()})));got.add(col);autoCM();if(!cmode&&col!=='public')schedPub();if(col==='public')schedPub();refresh()},er=>{clearTimeout(timer);if(col!=='public'){got.add(col);autoCM();return}$('#banner').innerHTML='<div class="banner">Connexion aux données perdue ('+esc(er.code)+'). Recharge la page plus tard.</div>'});
+  const on=(col,set)=>db.collection(col).onSnapshot(s=>{clearTimeout(timer);if(!s.metadata.fromCache)$('#banner').innerHTML='';set(s.docs.map(d=>({id:d.id,...d.data()})));got.add(col);autoCM();if(!cmode&&col!=='public'&&col!=='demandes')schedPub();if(col==='public')schedPub();refresh()},er=>{clearTimeout(timer);if(col!=='public'){if(col!=='demandes')got.add(col);autoCM();return}$('#banner').innerHTML='<div class="banner">Connexion aux données perdue ('+esc(er.code)+'). Recharge la page plus tard.</div>'});
   on('public',v=>catDoc=v.find(x=>x.id==='catalogue')||null);
-  if(!cmW){on('parc',v=>parc=v);on('locations',v=>locs=v);on('clients',v=>clients=v);on('reglages',v=>regl=v.find(x=>x.id==='general')||{})}
+  if(!cmW){on('demandes',v=>dems=v);on('parc',v=>parc=v);on('locations',v=>locs=v);on('clients',v=>clients=v);on('reglages',v=>regl=v.find(x=>x.id==='general')||{})}
   render();
 })();
 }
