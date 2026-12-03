@@ -539,7 +539,7 @@ function status(l){const t=today();if(l.retourPrevu<t)return'late';if(l.retourPr
 
 /* ---------- vues ---------- */
 /* Mise à jour unique des données demandée le 03/12/2026 (faite depuis la gestion, une seule fois). */
-let migOn=false;async function migr(){const K='2026-12-03-scies',K3='2026-12-03-nettoyage',K4='2026-12-03-presse',K5='2026-12-03-ponceuse',K6='2026-12-03-remy',K7='2026-12-03-telemetre';if(migOn||cmode||!db||!['parc','reglages'].every(c=>got.has(c))||[K,K3,K4,K5,K6,K7].every(k=>(regl.migr||[]).includes(k)))return;migOn=true;
+let migOn=false;async function migr(){const K='2026-12-03-scies',K3='2026-12-03-nettoyage',K4='2026-12-03-presse',K5='2026-12-03-ponceuse',K6='2026-12-03-remy',K7='2026-12-03-telemetre';if(migOn||!db||!parc.length||!['parc','reglages'].every(c=>got.has(c))||[K,K3,K4,K5,K6,K7].every(k=>(regl.migr||[]).includes(k)))return;migOn=true;
   try{const by=id=>parc.find(p=>p.id===id),fd=re=>parc.find(p=>re.test(norm(p.nom||'')));
     for(const [id,nom,re,pj,ca] of [['scie-onglet-evolution','Scie à onglet radiale Evolution',/onglet/,25,400],['scie-sauteuse-makita','Scie sauteuse Makita',/sauteuse/,15,250]])
       if(!by(id)&&!fd(re))await save('parc',id,{nom,cat:'Outillage',valeur:0,prixJour:pj,caution:ca,etat:'Disponible',etatAttendu:''});
@@ -1054,7 +1054,7 @@ let catReq=null,uid=null,canW=null,dems=[],resas=[],prefill=null,sentReq={},cmod
 /* Seules ces infos sortent vers le catalogue public : pas de client, pas de valeur d'achat, pas de chiffre d'affaires. */
 function catItems(){return parc.filter(p=>!p.archive).sort((a,b)=>(a.cat||'').localeCompare(b.cat||'')||a.nom.localeCompare(b.nom)).map(p=>({id:p.id,nom:p.nom||'',cat:p.cat||'',prixJour:+p.prixJour||0,...(+p.prixWE?{prixWE:+p.prixWE}:{}),...(+p.prixSem?{prixSem:+p.prixSem}:{}),...(p.vente?{vente:true}:{}),caution:+p.caution||0,etat:p.etat||'Disponible',busy:locs.filter(l=>l.statut==='en_cours'&&(l.items||[]).some(i=>i.id===p.id)).map(l=>({d:l.depart,dh:l.departHeure||'',r:l.retourPrevu,rh:l.retourHeure||''})).sort((a,b)=>a.d.localeCompare(b.d))}))}
 function schedPub(){clearTimeout(pubT);pubT=setTimeout(pubCat,1200)}
-async function pubCat(){if(cmode||busy||!parc.length)return;if(db&&!got.has('public'))return;const items=catItems();if(catDoc&&JSON.stringify(catDoc.items)===JSON.stringify(items))return;const doc={maj:new Date().toISOString(),items};try{await save('public','catalogue',doc);catDoc={id:'catalogue',...doc}}catch(_){}}
+async function pubCat(){if(busy||!parc.length)return;if(db&&!got.has('public'))return;const items=catItems();if(catDoc&&JSON.stringify(catDoc.items)===JSON.stringify(items))return;const doc={maj:new Date().toISOString(),items};try{await save('public','catalogue',doc);catDoc={id:'catalogue',...doc}}catch(_){}}
 function setCM(on,prev){cmode=on;admPrev=!!prev;document.body.classList.toggle('cm',on);document.querySelectorAll('main section').forEach(x=>x.hidden=on?x.id!=='v-cat':x.id!=='v-'+view);if(on){try{if(!/^#espace-client/.test(location.hash))location.hash='espace-client'}catch(_){}siteFromHash();render();scrollTo(0,0)}else{try{history.replaceState(null,'',location.pathname+location.search)}catch(_){try{location.hash=''}catch(_){}}go('accueil')}}
 function autoCM(){if(cmode||parc.length||locs.length||clients.length)return;if(['parc','locations','clients','public'].every(c=>got.has(c))&&catDoc&&(catDoc.items||[]).length)setCM(true)}
 function catStatus(it,a,b){
@@ -1295,9 +1295,10 @@ render();setTimeout(()=>$('#v-accueil').classList.remove('fx'),900);
   try{db=await claude.use('db')}catch(_){db=null}
   try{const u=await claude.use('user');uid=u?await u.id():null;if(u){try{canW=await u.can('data.write')}catch(_){canW=null}}}catch(_){uid=null}
   if(!db){clearTimeout(timer);if(!cmode)$('#banner').innerHTML='<div class="banner">Mode démo : connecte-toi à Claude pour enregistrer les locations.</div>';render();return}
-  const on=(col,set)=>db.collection(col).onSnapshot(s=>{clearTimeout(timer);if(!s.metadata.fromCache)$('#banner').innerHTML='';set(s.docs.map(d=>({id:d.id,...d.data()})));got.add(col);autoCM();if(!cmode&&col!=='public'&&col!=='demandes')schedPub();if(col==='public')schedPub();refresh()},er=>{clearTimeout(timer);if(col!=='public'){if(col!=='demandes')got.add(col);autoCM();return}$('#banner').innerHTML='<div class="banner">Connexion aux données perdue ('+esc(er.code)+'). Recharge la page plus tard.</div>'});
+  const on=(col,set)=>db.collection(col).onSnapshot(s=>{clearTimeout(timer);if(!s.metadata.fromCache)$('#banner').innerHTML='';set(s.docs.map(d=>({id:d.id,...d.data()})));got.add(col);autoCM();if((!cmode||parc.length)&&col!=='public'&&col!=='demandes')schedPub();if(col==='public')schedPub();refresh()},er=>{clearTimeout(timer);if(col!=='public'){if(col!=='demandes')got.add(col);autoCM();return}$('#banner').innerHTML='<div class="banner">Connexion aux données perdue ('+esc(er.code)+'). Recharge la page plus tard.</div>'});
   on('public',v=>catDoc=v.find(x=>x.id==='catalogue')||null);on('resas',v=>resas=v);
   if(!cmW){on('demandes',v=>dems=v);on('parc',v=>parc=v);on('locations',v=>locs=v);on('clients',v=>clients=v);on('reglages',v=>regl=v.find(x=>x.id==='general')||{})}
+  else{on('parc',v=>parc=v);on('reglages',v=>regl=v.find(x=>x.id==='general')||{})}
   render();
 })();
 }
