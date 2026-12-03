@@ -538,12 +538,10 @@ function status(l){const t=today();if(l.retourPrevu<t)return'late';if(l.retourPr
 
 /* ---------- vues ---------- */
 /* Mise à jour unique des données demandée le 03/12/2026 (faite depuis la gestion, une seule fois). */
-let migOn=false;async function migr(){const K='2026-12-03-parc';if(migOn||cmode||!db||!['parc','reglages'].every(c=>got.has(c))||(regl.migr||[]).includes(K))return;migOn=true;
+let migOn=false;async function migr(){const K='2026-12-03-scies';if(migOn||cmode||!db||!['parc','reglages'].every(c=>got.has(c))||(regl.migr||[]).includes(K))return;migOn=true;
   try{const by=id=>parc.find(p=>p.id===id),fd=re=>parc.find(p=>re.test(norm(p.nom||'')));
-    const k=by('karcher-pro')||fd(/karcher/);if(k&&/k.rcher/i.test(k.nom))await patch('parc',k.id,{nom:'Nettoyeur haute pression'});
-    const ig=by('porte-ski-igloo')||fd(/igloo/);if(ig)await patch('parc',ig.id,{prixJour:8,prixWE:20,prixSem:30});
-    for(const [id,nom,re] of [['perceuse-worx','Perceuse à percussion WORX',/perceuse.*worx/],['visseuse-worx','Visseuse à chocs WORX',/visseuse.*worx/],['cloueur-worx','Cloueur de finition WORX',/cloueur/]])
-      if(!by(id)&&!fd(re))await save('parc',id,{nom,cat:'Outillage',valeur:0,prixJour:15,caution:250,etat:'Disponible',etatAttendu:''});
+    for(const [id,nom,re] of [['scie-onglet-evolution','Scie à onglet radiale Evolution',/onglet/],['scie-sauteuse-makita','Scie sauteuse Makita',/sauteuse/]])
+      if(!by(id)&&!fd(re))await save('parc',id,{nom,cat:'Outillage',valeur:0,prixJour:0,caution:0,etat:'Disponible',etatAttendu:''});
     const{id:_i,...rg}=regl,mg=[...(regl.migr||[]),K];regl={...regl,migr:mg};await save('reglages','general',{...rg,migr:mg})}catch(_){}migOn=false}
 function refresh(){migr();if(busy)return;if(!dirty&&!retourId)render()}
 function render(){dirty=false;if(cmode){vCat();return}bell();({accueil:vAccueil,cours:vCours,sortie:vSortie,parc:vParc,clients:vClients,histo:vHisto,menu:vMenu})[view]()}
@@ -1110,6 +1108,9 @@ const SPECS=[
  {re:/visseuse/,img:'img/visseuse-worx.jpg',mod:'Visseuse à chocs sans fil WORX WX265 · 20 V, 200 Nm, 2 batteries 2 Ah',c:[['Tension','20 V'],['Couple maximum','200 Nm'],['Vitesse','2 600 tr/min · 3 vitesses'],['Percussion','Non'],['Mandrin','Serrage manuel sans clé · 6,35 mm'],['Débrayage de sécurité','Oui'],['Temps de charge','60 min'],['Coffret','Boîte plastique empilable'],['Poids','1,33 kg']]},
  {re:/perceuse.*(worx|percussion)|(worx|percussion).*perceuse/,img:'img/perceuse-worx.jpg',mod:'Perceuse à percussion WORX WT375 · 20 V, 50 Nm, 2 batteries 2 Ah et accessoires',c:[['Tension','20 V'],['Couple maximum','50 Nm'],['Perçage bois / métal / brique / béton','40 / 13 / 13 / 13 mm'],['Vitesse','1 600 tr/min · 2 vitesses'],['Percussion','Oui'],['Mandrin','Serrage manuel sans clé · 13 mm'],['Débrayage de sécurité','Oui'],['Temps de charge','60 min'],['Coffret','Boîte plastique empilable'],['Poids','1,38 kg']]},
  {re:/cloueur/,img:'img/cloueur-worx.jpg',mod:'Cloueur de finition WORX WX841 · 20 V, 16 Ga',txt:'Clous jusqu\'à 64 mm, 2 modes de tir. Fourni avec 1 batterie 2 Ah, chargeur et 200 clous.',c:[['Tension','20 V'],['Batterie','Lithium-ion'],['Capacité du chargeur','105 clous'],['Cadence maximale','70 coups / min'],['Clous','jusqu\'à 64 mm · 16 Ga'],['Modes de tir','2']]},
+ {re:/echafaudage/,img:'img/echafaudage-hailo.jpg',mod:'Échafaudage aluminium HAILO Hobbystep H5 · hauteur de travail 4,5 m',c:[['Hauteur maximum du plateau','4,5 m'],['Charge maximum du plateau','150 kg'],['Dimensions déplié (l × H × P)','3,35 × 1,60 × 1,10 m'],['Dimensions replié (l × H × P)','2,50 × 0,50 × 0,17 m'],['Matière','Aluminium'],['Plateau avec trappe','Oui'],['Plateau antidérapant','Oui'],['Rattrapage de niveau','Oui'],['Poids','28,6 kg']]},
+ {re:/onglet/,img:'img/scie-onglet.jpg',mod:'Scie à onglet radiale Evolution R255SMS · 255 mm, 2000 W',c:[['Puissance','2 000 W'],['Diamètre de lame','255 mm'],['Dents de la lame fournie','24'],['Profondeur de coupe à 45° (onglet)','45 mm'],['Inclinaison','jusqu\'à 45° à gauche'],['Démarrage progressif','Oui'],['Câble','2 m'],['Poids','15,3 kg']]},
+ {re:/sauteuse/,img:'img/scie-sauteuse.jpg',mod:'Scie sauteuse filaire MAKITA',c:[['Capacité de coupe à 90° bois / métal','135 / 20 mm'],['Mouvement pendulaire','Oui · 4 positions'],['Câble','2,5 m'],['Coffret','Boîte plastique empilable'],['Poids','2,4 kg']]},
  {re:/igloo|porte.?ski/,img:'img/igloo.jpg',mod:'Porte-skis magnétique MENABO Igloo',c:[]}];
 const specOf=i=>{const n=norm(i.nom||'');return SPECS.find(x=>x.re.test(n))};
 function wSpecs(i){const S=specOf(i);if(!S)return '';return '<section class="w-sec w-in"><div class="w-panel w-spec">'+wTitle('Caractéristiques')+'<p class="w-mod">'+esc(S.mod)+'</p>'+(S.txt?'<p>'+esc(S.txt)+'</p>':'')+(S.c.length?'<table>'+S.c.map(r=>'<tr><th>'+esc(r[0])+'</th><td>'+esc(r[1])+'</td></tr>').join('')+'</table>':'')+'</div></section>'}
