@@ -538,13 +538,13 @@ function status(l){const t=today();if(l.retourPrevu<t)return'late';if(l.retourPr
 
 /* ---------- vues ---------- */
 /* Mise à jour unique des données demandée le 03/12/2026 (faite depuis la gestion, une seule fois). */
-let migOn=false;async function migr(){const K='2026-12-03-scies',K3='2026-12-03-nettoyage';if(migOn||cmode||!db||!['parc','reglages'].every(c=>got.has(c))||[K,K3].every(k=>(regl.migr||[]).includes(k)))return;migOn=true;
+let migOn=false;async function migr(){const K='2026-12-03-scies',K3='2026-12-03-nettoyage',K4='2026-12-03-presse';if(migOn||cmode||!db||!['parc','reglages'].every(c=>got.has(c))||[K,K3,K4].every(k=>(regl.migr||[]).includes(k)))return;migOn=true;
   try{const by=id=>parc.find(p=>p.id===id),fd=re=>parc.find(p=>re.test(norm(p.nom||'')));
     for(const [id,nom,re,pj,ca] of [['scie-onglet-evolution','Scie à onglet radiale Evolution',/onglet/,25,400],['scie-sauteuse-makita','Scie sauteuse Makita',/sauteuse/,15,250]])
       if(!by(id)&&!fd(re))await save('parc',id,{nom,cat:'Outillage',valeur:0,prixJour:pj,caution:ca,etat:'Disponible',etatAttendu:''});
-    for(const [id,nom,cat,re,pj,ca,v] of [['canon-mousse-sterwins','Canon à mousse Sterwins','Nettoyage',/mousse/,5,30],['detergent-karcher','Détergent universel Kärcher 1 L','Nettoyage',/detergent/,8,0,1],['tuyau-arrosage','Tuyau d\'arrosage 20 m','Jardin',/tuyau/,3,20],['niveau-laser-dexter','Niveau laser 3D Dexter','Outillage',/laser/,15,150]])
+    for(const [id,nom,cat,re,pj,ca,v] of [['canon-mousse-sterwins','Canon à mousse Sterwins','Nettoyage',/mousse/,5,30],['detergent-karcher','Détergent universel Kärcher 1 L','Nettoyage',/detergent/,8,0,1],['tuyau-arrosage','Tuyau d\'arrosage 20 m','Jardin',/tuyau/,3,20],['niveau-laser-dexter','Niveau laser 3D Dexter','Outillage',/laser/,15,150],['presse-coupante-wolfcraft','Presse coupante sols Wolfcraft','Outillage',/presse coupante|wolfcraft/,10,100],['rallonge-50m','Rallonge électrique 50 m','Outillage',/rallonge/,5,50]])
       if(!by(id)&&!fd(re))await save('parc',id,{nom,cat,valeur:0,prixJour:pj,caution:ca,...(v?{vente:true}:{}),etat:'Disponible',etatAttendu:''});
-    const{id:_i,...rg}=regl,mg=[...new Set([...(regl.migr||[]),K,K3])];regl={...regl,migr:mg};await save('reglages','general',{...rg,migr:mg})}catch(_){}migOn=false}
+    const{id:_i,...rg}=regl,mg=[...new Set([...(regl.migr||[]),K,K3,K4])];regl={...regl,migr:mg};await save('reglages','general',{...rg,migr:mg})}catch(_){}migOn=false}
 function refresh(){migr();if(busy)return;if(!dirty&&!retourId)render()}
 function render(){dirty=false;if(cmode){vCat();return}bell();({accueil:vAccueil,cours:vCours,sortie:vSortie,parc:vParc,clients:vClients,histo:vHisto,menu:vMenu})[view]()}
 function kv(rows){return '<dl class="kv">'+rows.filter(r=>r[1]!==''&&r[1]!=null).map(r=>'<dt>'+r[0]+'</dt><dd>'+r[1]+'</dd>').join('')+'</dl>'}
@@ -1119,6 +1119,8 @@ const SPECS=[
  {re:/canon.*mousse|mousse/,img:'img/canon-mousse.jpg',mod:'Canon à mousse STERWINS · 0,7 L',c:[['Contenance','0,7 L'],['Matière','Polypropylène'],['Longueur','25,9 cm'],['Compatible','Nettoyeurs STERWINS']]},
  {re:/nettoyeur haute pression|nilfisk/,img:'img/nettoyeur-nilfisk.jpg',mod:'Nettoyeur haute pression électrique NILFISK Premium 190-12',txt:'Pour nettoyer une terrasse de plus de 50 m², une façade ou une toiture.',c:[['Pression maximale','190 bar'],['Débit maximum','650 L/h'],['Puissance','3 300 W'],['Moteur','Induction, refroidi par air'],['Corps de pompe','Aluminium'],['Flexible haute pression','12 m, avec enrouleur'],['Câble','5 m'],['Disjoncteur thermique','Oui'],['Niveau sonore','72 dB'],['Poids','28 kg']]},
  {re:/tuyau/,img:'img/tuyau-arrosage.jpg',mod:'Tuyau d\'arrosage · 20 m, Ø 19 mm',c:[['Longueur','20 m'],['Diamètre intérieur / extérieur','19 / 21,3 mm'],['Matière','PVC'],['Résistant aux algues','Oui'],['Résistant aux UV','Non'],['Anti-coudage','Non']]},
+ {re:/presse coupante|wolfcraft/,img:'img/presse-wolfcraft.jpg',mod:'Presse coupante WOLFCRAFT VLC 800',txt:'Pour sols stratifiés et PVC/vinyle, épaisseur max 8 mm. Supports de coupe fournis.',c:[['Longueur de coupe max à 90°','465 mm'],['Hauteur de coupe','11 mm'],['Coupe à 45°','Oui'],['Coupe répétitive','Oui'],['Matière','Aluminium'],['Poids','4 kg']]},
+ {re:/rallonge/,img:'img/rallonge-50m.jpg',mod:'Rallonge électrique protégée sur enrouleur',c:[['Longueur','50 m'],['Prises','4']]},
  {re:/laser/,img:'img/laser-dexter.jpg',mod:'Niveau laser 3D 360° vert DEXTER',txt:'Fourni avec batterie, support, mallette et cible.',c:[['Faisceau','Vert, 3D 360°'],['Portée maximum','25 m'],['Précision','0,3 mm/m'],['Auto-nivellement','Oui · ± 4°'],['Repère d\'aplomb','Oui'],['Classe du laser','1'],['Autonomie','8 h']]},
  {re:/igloo|porte.?ski/,img:'img/igloo.jpg',mod:'Porte-skis magnétique MENABO Igloo',c:[]}];
 const specOf=i=>{const n=norm(i.nom||'');return SPECS.find(x=>x.re.test(n))};
