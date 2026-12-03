@@ -417,6 +417,21 @@ body.cm #banner:empty{display:none}
  .w-zone{min-height:0;padding:150px 0 18px}.w-zone img{width:100%;height:170px;-webkit-mask-image:linear-gradient(0deg,transparent,#000 45%);mask-image:linear-gradient(0deg,transparent,#000 45%)}
  .w-fti{grid-template-columns:1fr 1fr}.w-fb{grid-column:1/-1}.w-band .b{flex:1 1 100%}}
 @media(max-width:360px){.w-grid{grid-template-columns:1fr}}
+
+/* calendrier */
+.cal{border:1px solid var(--line);border-radius:14px;padding:12px;margin:8px 0 12px;background:var(--card)}
+.calh{display:flex;align-items:center;justify-content:space-between;margin-bottom:8px}.calh b{text-transform:capitalize;font-size:16px}
+.calnv{width:38px;height:38px;border-radius:10px;border:1px solid var(--line);background:var(--chip);color:var(--ink);font-size:20px;cursor:pointer}.calnv:disabled{opacity:.35;cursor:default}
+.calg{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:4px}
+.calw{text-align:center;font-size:12px;font-weight:700;color:var(--mute);padding:2px 0}
+.cald{aspect-ratio:1;min-height:36px;border-radius:9px;border:1px solid transparent;background:none;color:var(--ink);font:600 15px Barlow,sans-serif;cursor:pointer;transition:background .15s}
+.cald:hover:not(:disabled){background:rgba(254,105,1,.12);border-color:rgba(254,105,1,.4)}
+.cald.pa{opacity:.3;cursor:default}
+.cald.bz{background:repeating-linear-gradient(135deg,#9a9aa2 0 4px,#b9b9c0 4px 8px);color:#fff;opacity:.75;cursor:not-allowed;text-decoration:line-through}
+.cald.sel{background:rgba(254,105,1,.18);border-radius:0}.cald.st,.cald.en{background:var(--o);color:#fff}.cald.st{border-radius:9px 0 0 9px}.cald.en{border-radius:0 9px 9px 0}.cald.st.en{border-radius:9px}
+.cald.td{box-shadow:inset 0 0 0 2px var(--o)}
+.call{display:flex;gap:14px;flex-wrap:wrap;margin-top:10px;font-size:13px;color:var(--mute)}.call span{display:flex;align-items:center;gap:6px}.call i{width:14px;height:14px;border-radius:4px;display:inline-block}.call i.bz{background:repeating-linear-gradient(135deg,#9a9aa2 0 3px,#b9b9c0 3px 6px)}.call i.sel{background:var(--o)}
+.calhint{margin:6px 0 0;font-size:13px;color:var(--mute)}
 </style>
 </head>
 <body data-view="accueil">
@@ -481,7 +496,7 @@ const img=id=>'<img src="/_blob/'+encodeURIComponent(id)+'" alt="">';
 /* ---------- calculs ---------- */
 const sortedIds=()=>{const t=today();return new Set(locs.filter(l=>l.statut==='en_cours'&&l.depart<=t).flatMap(l=>(l.items||[]).map(i=>i.id)))};
 function nextResa(){const t=today(),m=new Map();locs.filter(l=>l.statut==='en_cours'&&l.depart>t).sort((a,b)=>a.depart.localeCompare(b.depart)).forEach(l=>(l.items||[]).forEach(i=>{if(!m.has(i.id))m.set(i.id,l)}));return m}
-function busyOn(dep,hd,ret,hr,skip){const a=mins(dep,hd),b=mins(ret,hr),m=new Map();locs.forEach(l=>{if(l.statut!=='en_cours'||l.id===skip)return;const s=mins(l.depart,l.departHeure),e0=mins(l.retourPrevu,l.retourHeure||'23:59'),e=l.depart<=today()?Infinity:e0;if(s<b&&a<e)(l.items||[]).forEach(i=>{if(!m.has(i.id))m.set(i.id,l)})});return m}
+function busyOn(dep,hd,ret,hr,skip){const a=mins(dep,hd),b=mins(ret,hr),m=new Map();locs.forEach(l=>{if(l.statut!=='en_cours'||l.id===skip)return;const s=mins(l.depart,l.departHeure),e0=mins(l.retourPrevu,l.retourHeure||'23:59'),e=l.depart<=today()&&e0<=mins(today(),nowH())?Infinity:e0;if(s<b&&a<e)(l.items||[]).forEach(i=>{if(!m.has(i.id))m.set(i.id,l)})});return m}
 const busyTxt=l=>l.depart>today()?'réservé du '+fr(l.depart).slice(0,5)+' au '+fr(l.retourPrevu).slice(0,5):'déjà sorti';
 function status(l){const t=today();if(l.retourPrevu<t)return'late';if(l.retourPrevu===t)return(l.retourHeure&&nowH()>l.retourHeure)?'late':'today';return''}
 
@@ -578,7 +593,7 @@ function vSortie(){
   '<label for="cAdr">Adresse ou lieu de livraison</label><input id="cAdr" value="'+esc(sc.adresse)+'">'+
   '<label>Pièces vérifiées (plusieurs choix possibles)</label>'+PIECES.map(v=>'<label class="pick"><input type="checkbox" name="cId" value="'+v+'"'+(String(sc.piece||'').split(', ').includes(v)?' checked':'')+'><span>'+v+'</span></label>').join('')+'</fieldset>'+
   '<fieldset><legend>Matériel</legend>'+(dispo.length?dispo.map(p=>'<label class="pick"><input type="checkbox" name="it" value="'+esc(p.id)+'"><span>'+esc(p.nom)+' <span class="pill" data-bz="'+esc(p.id)+'" hidden></span></span><span class="num meta">'+eur(p.prixJour)+'/j</span></label>').join(''):'<p class="note">Ajoute d\'abord ton matériel dans l\'onglet Parc.</p>')+'</fieldset>'+
-  '<fieldset><legend>Dates et caution</legend><div class="g2"><div><label for="dDep">Départ</label><input id="dDep" type="date" value="'+today()+'"></div><div><label for="hDep">Heure de départ</label><input id="hDep" type="time" value="'+nowH()+'"></div></div>'+
+  '<fieldset><legend>Dates et caution</legend><div id="sCal"></div><div class="g2"><div><label for="dDep">Départ</label><input id="dDep" type="date" value="'+today()+'"></div><div><label for="hDep">Heure de départ</label><input id="hDep" type="time" value="'+nowH()+'"></div></div>'+
   '<div class="g2"><div><label for="dRet">Retour prévu</label><input id="dRet" type="date" min="'+today()+'" value="'+today()+'"></div><div><label for="hRet">Heure limite de retour</label><input id="hRet" type="time" value="18:00"></div></div>'+
   '<div class="g2"><div><label for="nbJ">Nombre de jours</label><input id="nbJ" type="number" min="1" step="1" inputmode="numeric" value="1"></div><div><label for="sPj">Prix par jour</label><input id="sPj" type="number" min="0" inputmode="decimal" value="0"></div></div>'+
   '<div class="g2"><div><label for="sTot">Prix de la location</label><input id="sTot" type="number" min="0" inputmode="decimal" value="0"></div><div><label for="sCau">Caution</label><input id="sCau" type="number" min="0" inputmode="decimal" value="0"></div></div>'+
@@ -828,7 +843,7 @@ function recalc(src){
   if(id==='items'){$('#sPj').value=sel.reduce((s,p)=>s+(+p.prixJour||0),0);$('#sCau').value=sel.reduce((s,p)=>s+(+p.caution||0),0)}
   if(id==='sTot')$('#sPj').value=Math.round((+$('#sTot').value||0)/n*100)/100;
   else $('#sTot').value=Math.round((+$('#sPj').value||0)*n*100)/100;
-  const bz=busyOn(dep,hd,$('#dRet').value,hr);f.querySelectorAll('input[name=it]').forEach(i=>{const l=bz.get(i.value),pl=f.querySelector('[data-bz="'+CSS.escape(i.value)+'"]');i.disabled=!!l;if(l&&i.checked){i.checked=false}if(pl){pl.hidden=!l;pl.textContent=l?busyTxt(l):''}});
+  const bz=busyOn(dep,hd,$('#dRet').value,hr);f.querySelectorAll('input[name=it]').forEach(i=>{const l=bz.get(i.value),pl=f.querySelector('[data-bz="'+CSS.escape(i.value)+'"]');i.disabled=!!l;if(l&&i.checked){i.checked=false}if(pl){pl.hidden=!l;pl.textContent=l?busyTxt(l):''}});renderSCal();
   $('#sSum').textContent=eur($('#sTot').value)+' · '+n+' j · retour le '+frH($('#dRet').value,hr);
 }
 function showPend(k){const pv=document.getElementById(k+'-pv');if(!pv)return;pv.innerHTML=pend[k].map((f,i)=>'<span style="position:relative;display:inline-block"><img src="'+URL.createObjectURL(f)+'" alt=""><button type="button" class="b" data-rmph="'+k+':'+i+'" aria-label="Retirer la photo" style="position:absolute;top:-8px;right:-8px;min-height:28px;height:28px;width:28px;padding:0;border-radius:99px">×</button></span>').join('')+(pend[k].length?'<span class="meta">'+pend[k].length+' photo(s) prête(s). Touche « Choisir » pour en ajouter.</span>':'')}
@@ -866,7 +881,7 @@ document.addEventListener('input',e=>{
 document.addEventListener('toggle',e=>{const d=e.target;if(d.matches&&d.matches('details.dos')){d.open?openD.add(d.dataset.id):openD.delete(d.dataset.id)}},true);
 document.addEventListener('click',e=>{const i=e.target.closest('.thumbs img,.sigimg');if(i){const lb=$('#lb');lb.querySelector('img').src=i.src;lb.classList.add('on')}else if(e.target.closest('#lb'))$('#lb').classList.remove('on')});
 document.addEventListener('keydown',e=>{if(e.key==='Escape')$('#lb').classList.remove('on')});
-document.addEventListener('change',e=>{if(e.target.id==='catOnly'){catOnly=e.target.checked;catList();return}if(e.target.id==='catA'||e.target.id==='catB'){catA=$('#catA').value;catB=$('#catB').value;if(catB<catA){catB=catA;$('#catB').value=catA}$('#catB').min=catA;if(sp.startsWith('fiche-')||sp==='simulateur')reCat();else catList();return}if(e.target.dataset.simc){const id=e.target.dataset.simc;cart=e.target.checked?[...new Set([...cart,id])]:cart.filter(x=>x!==id);saveCart();simTot();const n=$('.w-dev');if(n)n.innerHTML='Ma demande'+(cart.length?' <span class="w-n">'+cart.length+'</span>':'');return}if(e.target.closest('form'))dirty=true;
+document.addEventListener('change',e=>{if(e.target.id==='catOnly'){catOnly=e.target.checked;catList();return}if(e.target.id==='catA'||e.target.id==='catB'){catA=$('#catA').value;catB=$('#catB').value;if(catB<catA){catB=catA;$('#catB').value=catA}$('#catB').min=catA;calM.f=catA.slice(0,7);calStage.f=0;if(sp.startsWith('fiche-')||sp==='simulateur')reCat();else catList();return}if(e.target.dataset.simc){const id=e.target.dataset.simc;cart=e.target.checked?[...new Set([...cart,id])]:cart.filter(x=>x!==id);saveCart();simTot();const n=$('.w-dev');if(n)n.innerHTML='Ma demande'+(cart.length?' <span class="w-n">'+cart.length+'</span>':'');return}if(e.target.closest('form'))dirty=true;
   if(e.target.type==='file'&&pend[e.target.id]){pend[e.target.id].push(...e.target.files);e.target.value='';showPend(e.target.id)}
   if(e.target.dataset.addph){addPhotos(e.target)}
 if(e.target.name==='cId'&&e.target.checked){document.querySelectorAll('input[name=cId]').forEach(i=>{if(i!==e.target&&(e.target.value==='Non vérifiée'||i.value==='Non vérifiée'))i.checked=false})}
@@ -879,6 +894,11 @@ document.addEventListener('click',async e=>{
   if(t.id==='cmPrev'){setCM(true,true);return}
   if(t.id==='cmBack'){setCM(false);return}
   if(t.id==='wBurger'){wMenu=!wMenu;const d=$('.w-drawer');d?.classList.toggle('open',wMenu);t.setAttribute('aria-expanded',wMenu);t.innerHTML=wI(wMenu?'x':'menu');return}
+  if(t.dataset.calnav){const k=t.dataset.calnav,cur=calM[k]||(k==='s'?$('#dDep').value:catPer()[0]).slice(0,7),[Y,M]=cur.split('-').map(Number),d=new Date(Y,M-1+(+t.dataset.dir),1);calM[k]=d.getFullYear()+'-'+pad(d.getMonth()+1);if(k==='s')renderSCal();else reCat();return}
+  if(t.dataset.calday){const k=t.dataset.calk,ds=t.dataset.calday;
+    if(k==='s'){calPick(k,ds,sBusy().busy,()=>[$('#dDep').value,$('#dRet').value],(a,b)=>{$('#dDep').value=a;$('#dRet').value=b});calM.s=ds.slice(0,7);recalc($('#dRet'));renderSCal()}
+    else{const it=catIt().find(x=>x.id===sp.slice(6));calPick(k,ds,busyDays(it?.busy),catPer,(a,b)=>{catA=a;catB=b});calM[k]=ds.slice(0,7);reCat()}
+    return}
   if(t.dataset.sp){siteGo(t.dataset.sp);return}
   if(t.dataset.spcat!==undefined){catCat=t.dataset.spcat;siteGo('produits');return}
   if(t.dataset.cart){const id=t.dataset.cart;cart=cart.includes(id)?cart.filter(x=>x!==id):[...cart,id];saveCart();reCat();return}
@@ -993,6 +1013,21 @@ function catStatus(it,a,b){
     if(S<=B&&A<E)return st?{k:'no',txt:'Indisponible',sub:E===Infinity?'Retour en attente':'De retour le '+frH(x.r,x.rh)}:{k:'res',txt:'Déjà réservé',sub:'Du '+fr(x.d).slice(0,5)+' au '+fr(x.r).slice(0,5)}}
   const nx=(it.busy||[]).filter(x=>x.d>b)[0];return{k:'ok',txt:'Disponible',sub:nx?'Prochaine réservation le '+fr(nx.d).slice(0,5):''};
 }
+
+/* ---------- calendrier de disponibilité (cases grisées = matériel loué ou réservé) ---------- */
+const calM={},calStage={};
+function busyDays(ranges){const t=today(),set=new Set();(ranges||[]).forEach(x=>{if(!x.d)return;const late=x.d<=t&&x.r<t,r=late?t:(x.r||x.d);for(let k=x.d,n=0;k<=r&&n<400;k=addDays(k,1),n++)set.add(k)});return set}
+function calHTML(key,busy,a,b){const t=today(),m=calM[key]||(a||t).slice(0,7),[Y,M]=m.split('-').map(Number),off=(new Date(Y,M-1,1).getDay()+6)%7,nd=new Date(Y,M,0).getDate();
+  let h='<div class="cal" data-calk="'+key+'"><div class="calh"><button type="button" class="calnv" data-calnav="'+key+'" data-dir="-1" aria-label="Mois précédent"'+(m<=t.slice(0,7)?' disabled':'')+'>‹</button><b>'+MOIS[M-1]+' '+Y+'</b><button type="button" class="calnv" data-calnav="'+key+'" data-dir="1" aria-label="Mois suivant">›</button></div><div class="calg">'+['L','M','M','J','V','S','D'].map(d=>'<span class="calw">'+d+'</span>').join('')+'<span></span>'.repeat(off);
+  for(let d=1;d<=nd;d++){const ds=m+'-'+pad(d),bz=busy.has(ds),pa=ds<t,sel=a&&b&&ds>=a&&ds<=b,cl=(bz?' bz':'')+(pa?' pa':'')+(sel?' sel':'')+(ds===a?' st':'')+(ds===b?' en':'')+(ds===t?' td':'');
+    h+='<button type="button" class="cald'+cl+'" data-calday="'+ds+'" data-calk="'+key+'"'+(bz||pa?' disabled':'')+' aria-label="'+fr(ds)+(bz?', déjà loué':'')+'">'+d+'</button>'}
+  return h+'</div><div class="call"><span><i class="bz"></i>Loué / réservé</span><span><i class="sel"></i>Dates choisies</span></div><p class="calhint">'+(calStage[key]===1?'Touchez maintenant le jour de retour.':'Touchez le jour de départ, puis le jour de retour.')+'</p></div>'}
+function calPick(key,ds,busy,get,set){const[a]=get();if(calStage[key]!==1||ds<a){set(ds,ds);calStage[key]=1;return}
+  for(let k=a;k<=ds;k=addDays(k,1))if(busy.has(k)){set(ds,ds);calStage[key]=1;return}
+  set(a,ds);calStage[key]=0}
+/* Calendrier de la sortie (espace loueur) : jours pris pour le matériel coché. */
+function sBusy(){const ids=[...document.querySelectorAll('#fSortie input[name=it]:checked')].map(i=>i.value);return{ids,busy:busyDays(locs.filter(l=>l.statut==='en_cours'&&(l.items||[]).some(i=>ids.includes(i.id))).map(l=>({d:l.depart,r:l.retourPrevu})))}}
+function renderSCal(){const E=$('#sCal');if(!E)return;const{ids,busy}=sBusy();E.innerHTML=ids.length?calHTML('s',busy,$('#dDep').value,$('#dRet').value):'<p class="note">Coche du matériel pour voir son calendrier : les jours grisés sont déjà loués ou réservés.</p>'}
 const catPer=()=>{const a=catA&&catA>=today()?catA:today(),b=catB&&catB>=a?catB:a;return[a,b]};
 /* ---------- site web public (accueil, matériel, fiche, simulateur, comment louer, contact, demande, mentions) ---------- */
 let sp='home',cart=[],sentDem=null,wMenu=false,wSq='';try{cart=JSON.parse(localStorage.getItem('al-cart')||'[]')}catch(_){cart=[]}
@@ -1072,7 +1107,7 @@ function pFiche(id){const i=catIt().find(x=>x.id===id);if(!i)return wPageHead('M
   return '<section class="w-sec w-in"><p class="w-bc w-bcl"><button data-sp="home">Accueil</button> <span>/</span> <button data-sp="produits">Matériel</button> <span>/</span> '+esc(i.nom)+'</p>'+
   '<div class="w-fi"><div class="w-fim">'+media(ph,i.cat,'big')+'</div><div class="w-fid"><button class="w-cc" data-spcat="'+esc(i.cat||'Divers')+'">'+esc(i.cat||'Divers')+'</button><h1>'+esc(i.nom)+'</h1><div class="w-big">'+(i.prixJour?'<b class="num">'+eur(i.prixJour)+'</b><span> / jour TTC</span>':'<b>Prix sur devis</b>')+'</div>'+
   '<ul class="w-facts"><li>'+wI('shield')+'Caution : <b>'+(i.caution?eur(i.caution):'sur demande')+'</b></li><li>'+wI('clock')+'Location à la journée, minimum 1 jour</li><li>'+wI('truck')+'Retrait au dépôt ou livraison sur demande</li></ul>'+
-  '<div class="w-av"><h2>Vos dates</h2>'+wDates()+'<p class="w-stl"><span class="pill '+pillK(st.k)+'">'+esc(st.txt)+'</span> '+esc(perTxt(a,b))+(st.sub?' · '+esc(st.sub):'')+'</p>'+(i.prixJour?'<p class="w-est">Estimation : <b class="num">'+eur(i.prixJour*nj)+'</b> pour '+nj+' jour'+(nj>1?'s':'')+'</p>':'')+
+  '<div class="w-av"><h2>Vos dates</h2>'+calHTML('f',busyDays(i.busy),a,b)+wDates()+'<p class="w-stl"><span class="pill '+pillK(st.k)+'">'+esc(st.txt)+'</span> '+esc(perTxt(a,b))+(st.sub?' · '+esc(st.sub):'')+'</p>'+(i.prixJour?'<p class="w-est">Estimation : <b class="num">'+eur(i.prixJour*nj)+'</b> pour '+nj+' jour'+(nj>1?'s':'')+'</p>':'')+
   '<div class="w-hb"><button class="b '+(inC?'':'p')+'" data-cart="'+esc(i.id)+'">'+(inC?wI('check')+'Dans ma demande':'+ Ajouter à ma demande')+'</button><button class="b" data-sp="devis">Demander un devis</button></div></div></div></div></section>'+
   '<section class="w-sec w-in"><div class="w-how rv"><div class="w-howt"><h2>Comment <em>louer</em> ?</h2><p>Trois étapes, c\'est tout.</p></div>'+wSteps()+'</div></section>'+
   (sim.length?'<section class="w-sec w-in">'+wTitle('Dans la même catégorie')+'<div class="w-grid">'+sim.map(x=>wCard(x,a,b)).join('')+'</div></section>':'')}
