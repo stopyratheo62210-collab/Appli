@@ -1,0 +1,652 @@
+<!DOCTYPE html>
+<!-- Artois Loc V3 -->
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Artois Loc V3 · Gestion</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:ital,wght@0,600;0,700;1,600;1,700&family=Barlow:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE: poste de pilotage du loueur, net, lisible d'un coup d'œil sur le téléphone
+   IDEA: le tableau de bord d'un engin de chantier la nuit, cadrans et voyants orange
+   PICTURE: la courbe du chiffre d'affaires lumineuse, cartes-cadrans autour
+   COLOUR and TYPE: noir carbone, orange Artois Loc #fe6901, vert/rouge pour les voyants ; Barlow Condensed italique + Barlow
+   LAYOUT: logo et cloche en haut, 4 cadrans, courbe, parc, actions et activité en deux colonnes */
+:root{color-scheme:dark;--bg:#0b0b0d;--card:#151518;--card2:#1c1c20;--ink:#f2f2f0;--mute:#9c9da4;--line:#2a2a2f;--o:#fe6901;--o2:#ff8a3d;--oink:#fff;--dark:#0f0f11;--red:#ff5b4c;--ok:#3ddc84}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:radial-gradient(900px 420px at 85% -120px,rgba(254,105,1,.16),transparent 70%),radial-gradient(700px 400px at -10% 30%,rgba(254,105,1,.05),transparent 70%),var(--bg);background-attachment:fixed;color:var(--ink);font:16px/1.5 Barlow,system-ui,sans-serif;overflow-x:clip;min-height:100vh}
+h1,h2,h3{font-family:"Barlow Condensed",Barlow,sans-serif;font-weight:700;line-height:1.05;margin:0}
+svg.i{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;flex:none}
+/* en-tête */
+.brand{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:14px max(4vw,16px) 6px}
+.logo{background:#fff;border-radius:14px;padding:6px 10px;box-shadow:0 0 0 1px rgba(254,105,1,.35),0 8px 30px rgba(254,105,1,.15)}
+.logo img{width:min(46vw,210px);height:auto;display:block}
+.hbtns{display:flex;gap:10px}
+.rb{position:relative;width:50px;height:50px;border-radius:99px;border:1px solid var(--line);background:linear-gradient(160deg,#222226,#141417);color:var(--ink);display:grid;place-items:center;cursor:pointer}
+.rb.p{background:var(--o);border-color:var(--o);color:#fff;box-shadow:0 6px 22px rgba(254,105,1,.4)}
+.rb .bd{position:absolute;top:-3px;right:-3px;min-width:21px;height:21px;padding:0 5px;border-radius:99px;background:var(--red);color:#fff;font:700 12px/21px Barlow,sans-serif;text-align:center;border:2px solid var(--bg)}
+.rb .bd:empty{display:none}
+.side{display:none}
+.top{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:10px max(4vw,16px) 0;max-width:1100px;margin:0 auto}
+.top h1{font-size:clamp(30px,6vw,42px);font-style:italic}
+body[data-view=accueil] .top{display:none}
+.cta2{min-height:40px!important}
+nav.bottom{position:fixed;left:0;right:0;bottom:0;z-index:6;display:grid;grid-template-columns:repeat(5,minmax(0,1fr));background:rgba(12,12,14,.94);backdrop-filter:blur(10px);border-top:2px solid var(--o);padding-bottom:env(safe-area-inset-bottom)}
+nav.bottom button,.sidenav button{display:flex;flex-direction:column;align-items:center;gap:3px;background:none;border:0;color:#a9aab1;font:600 13px Barlow,sans-serif;padding:9px 2px;min-height:60px;cursor:pointer}
+nav.bottom svg,.sidenav svg{width:25px;height:25px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+nav.bottom button[aria-selected=true],.sidenav button[aria-selected=true]{color:var(--o)}
+nav.bottom button[aria-selected=true] svg{filter:drop-shadow(0 0 6px rgba(254,105,1,.6))}
+main{max-width:1100px;margin:0 auto;padding:16px max(4vw,16px) 104px}
+@media(min-width:900px){
+ .app{display:grid;grid-template-columns:240px minmax(0,1fr)}
+ .side{display:flex;flex-direction:column;gap:14px;background:#0e0e10;padding:16px 12px;position:sticky;top:0;height:100vh;border-right:1px solid var(--line)}
+ .sidelogo{background:#fff;border-radius:12px;padding:8px}.sidelogo img{width:100%;height:auto;display:block}
+ .sidenav{display:flex;flex-direction:column;gap:2px}
+ .sidenav button{flex-direction:row;gap:12px;font-size:16px;padding:10px 12px;border-radius:10px;min-height:46px}
+ .sidenav button[aria-selected=true]{background:rgba(254,105,1,.12)}
+ nav.bottom,.cta2,.brand .logo{display:none!important}
+ .brand{justify-content:flex-end;max-width:1100px;margin:0 auto}
+ main{padding-bottom:40px}
+}
+/* tableau de bord */
+.dh{display:flex;flex-wrap:wrap;align-items:flex-end;justify-content:space-between;gap:10px 16px;margin:4px 0 16px}
+.dh h1{font-size:clamp(34px,8vw,48px);font-style:italic;letter-spacing:-.01em}
+.dh .sub{color:var(--mute);font-size:16px;margin-top:4px}
+.state{display:inline-flex;align-items:center;gap:8px;padding:8px 14px;border-radius:99px;border:1px solid rgba(61,220,132,.55);background:rgba(61,220,132,.08);color:var(--ink);font-weight:600;font-size:15px;white-space:nowrap}
+.state i{width:11px;height:11px;border-radius:99px;background:var(--ok);box-shadow:0 0 10px var(--ok)}
+.state.bad{border-color:rgba(255,91,76,.6);background:rgba(255,91,76,.1)}.state.bad i{background:var(--red);box-shadow:0 0 10px var(--red)}
+.state.warn{border-color:rgba(254,105,1,.6);background:rgba(254,105,1,.1)}.state.warn i{background:var(--o);box-shadow:0 0 10px var(--o)}
+.k4{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin-bottom:14px}
+@media(min-width:900px){.k4{grid-template-columns:repeat(4,minmax(0,1fr))}}
+.kc{position:relative;display:flex;gap:12px;align-items:flex-start;text-align:left;background:linear-gradient(160deg,#1d1d21,#131316);border:1px solid var(--line);border-left:4px solid var(--o);border-radius:16px;padding:14px 12px 14px 14px;color:var(--ink);font:inherit;cursor:pointer;overflow:hidden;min-height:118px}
+.kc:hover{border-color:#3a3a40;border-left-color:var(--o)}
+.kc .ki{width:40px;height:40px;border-radius:99px;display:grid;place-items:center;flex:none;color:var(--o);background:rgba(254,105,1,.12)}
+.kc .ki.eur{background:var(--o);color:#fff;font:700 21px "Barlow Condensed",sans-serif}
+.kc .ki.red{color:var(--red);background:rgba(255,91,76,.12)}
+.kc .kl{display:block;font:600 15px "Barlow Condensed",sans-serif;text-transform:uppercase;color:#d6d6d4}
+.kc b{display:block;font:700 clamp(32px,8vw,44px)/1.05 "Barlow Condensed",sans-serif;margin:2px 0}
+.kc b.o{color:var(--o);text-shadow:0 0 18px rgba(254,105,1,.35)}.kc b.r{color:var(--red)}
+.kc small{display:block;font-size:14px;color:var(--mute);line-height:1.3}
+.kc .up{color:var(--ok);font-weight:600}.kc .dn{color:var(--red);font-weight:600}
+.kc .ch{position:absolute;right:10px;top:50%;transform:translateY(-50%);color:var(--o)}
+.blk{background:linear-gradient(160deg,#1a1a1e,#121215);border:1px solid var(--line);border-radius:16px;padding:16px;margin-bottom:14px;box-shadow:inset 0 1px 0 rgba(255,255,255,.03)}
+.bh{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px;margin-bottom:12px}
+.bh h2{display:flex;align-items:center;gap:10px;font-size:24px;font-style:italic}
+.bh h2 svg{color:var(--o)}
+.seg{display:flex;background:#0e0e10;border:1px solid var(--line);border-radius:12px;padding:3px;gap:2px}
+.seg button{min-height:38px;padding:0 14px;border:0;border-radius:9px;background:none;color:var(--ink);font:600 15px Barlow,sans-serif;cursor:pointer}
+.seg button[aria-pressed=true]{background:var(--o);color:#fff;box-shadow:0 4px 16px rgba(254,105,1,.35)}
+.cg{display:grid;grid-template-columns:minmax(0,10em) minmax(0,1fr);gap:16px;align-items:center}
+.cg .big{font:700 clamp(36px,8vw,48px)/1 "Barlow Condensed",sans-serif}
+.cg .lab{color:var(--mute);font-size:16px;margin-top:2px}
+.cg .ev{font:700 30px/1 "Barlow Condensed",sans-serif;margin-top:16px}
+.ev.up{color:var(--ok)}.ev.dn{color:var(--red)}.ev.nu{color:var(--mute);font-size:22px}
+.cg .evl{font-size:14px;color:var(--mute)}
+.pnav{display:flex;align-items:center;gap:6px;margin-top:12px;font-size:14px;color:var(--mute)}
+.pnav button{width:36px;height:36px;border-radius:99px;border:1px solid var(--line);background:#0e0e10;color:var(--ink);cursor:pointer;font:700 18px Barlow}
+.fig{position:relative;height:200px}.fig>svg{position:absolute;inset:0;width:100%;height:100%}
+@media(max-width:600px){.cg{grid-template-columns:1fr}.cg .ev{margin-top:8px}}
+.pbar{display:flex;height:16px;border-radius:99px;background:#26262b;overflow:hidden;gap:2px}
+.pbar i{display:block;height:100%}
+.pbar .a{background:linear-gradient(90deg,#e85d00,var(--o2));box-shadow:0 0 14px rgba(254,105,1,.5)}.pbar .b{background:#6b6b72}
+.leg{display:flex;flex-wrap:wrap;justify-content:space-between;gap:8px 16px;margin-top:12px;font-size:16px}
+.leg span{display:flex;align-items:center;gap:8px}.leg b{font-weight:700}
+.dot{width:14px;height:14px;border-radius:99px;display:inline-block;flex:none}
+.link{background:none;border:0;color:var(--o);font:600 16px Barlow,sans-serif;text-decoration:underline;text-underline-offset:3px;cursor:pointer;min-height:40px;display:inline-flex;align-items:center;gap:4px}
+.cols{display:grid;gap:14px}.cols>.blk{margin:0}
+.cols{margin-bottom:14px}
+@media(min-width:760px){.cols{grid-template-columns:minmax(0,1.15fr) minmax(0,1fr)}}
+.cnt{background:var(--o);color:#fff;border-radius:99px;padding:3px 12px;font-weight:700;font-size:14px;white-space:nowrap}
+.act{display:grid;grid-template-columns:40px minmax(0,1fr) auto 16px;gap:10px;align-items:center;width:100%;padding:11px 0;border:0;border-bottom:1px solid var(--line);background:none;color:var(--ink);font:inherit;text-align:left;cursor:pointer;min-height:56px}
+.act:last-child{border-bottom:0}
+.act .ai{width:40px;height:40px;border-radius:99px;display:grid;place-items:center;color:var(--o);background:rgba(254,105,1,.1)}
+.act .ai.r{color:var(--red);background:rgba(255,91,76,.12)}
+.act strong{display:block;font-weight:600;font-size:16px}.act small{display:block;color:var(--mute);font-size:14px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.act em{font-style:normal;color:var(--o);font-weight:600;font-size:14px;text-align:right;line-height:1.25}
+.act em.r{color:var(--red)}.act .ch{color:var(--mute)}
+.tl{list-style:none;margin:0;padding:0;position:relative}
+.tl::before{content:"";position:absolute;left:6px;top:10px;bottom:10px;width:2px;background:linear-gradient(var(--o),rgba(254,105,1,.2))}
+.tl li{display:grid;grid-template-columns:14px 4.6em minmax(0,1fr);gap:10px;padding:7px 0;align-items:start}
+.tl li::before{content:"";width:12px;height:12px;border-radius:99px;background:var(--o);margin-top:5px;margin-left:1px;box-shadow:0 0 8px rgba(254,105,1,.6)}
+.tl time{color:var(--mute);font-size:14px;padding-top:1px}
+.tl b{display:block;font-weight:600;font-size:15px}.tl span{display:block;color:var(--mute);font-size:14px}
+.duo{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:0;padding:0;overflow:hidden;position:relative}
+.duo>div{padding:16px;display:flex;align-items:center;gap:12px}
+.duo>div+div{border-left:1px solid var(--line)}
+.duo .t{font-size:15px;color:#d6d6d4;font-weight:600}
+.duo .v{font:700 clamp(24px,6vw,32px)/1.05 "Barlow Condensed",sans-serif}
+.duo .tro{color:var(--o)}
+.duo::after{content:"";position:absolute;left:0;right:0;bottom:0;height:3px;background:linear-gradient(90deg,var(--o),transparent)}
+@media(max-width:420px){.duo{grid-template-columns:1fr}.duo>div+div{border-left:0;border-top:1px solid var(--line)}}
+.mini{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin-bottom:14px}
+.mini div{background:#121215;border:1px solid var(--line);border-radius:12px;padding:10px 12px}
+.mini b{display:block;font:700 24px/1.1 "Barlow Condensed",sans-serif}.mini span{font-size:13px;color:var(--mute)}
+.li{display:flex;justify-content:space-between;gap:10px;align-items:center;padding:9px 0;border-bottom:1px solid var(--line);width:100%;background:none;border-left:0;border-right:0;border-top:0;color:var(--ink);font:15px Barlow,sans-serif;text-align:left;cursor:pointer;min-height:44px}
+.li:last-child{border-bottom:0}.li small{display:block;color:var(--mute);font-size:13px}
+/* écrans de travail */
+.note{font-size:14px;color:var(--mute);margin:6px 0 14px}
+.banner{background:var(--o);color:var(--oink);border-radius:10px;padding:10px 14px;margin-bottom:14px;font-weight:500}
+.msg{font-size:14px;margin-top:8px}.msg.err{color:var(--red)}.msg.good{color:var(--ok)}
+.tag{position:relative;background:linear-gradient(160deg,#1a1a1e,#131316);border:1px solid var(--line);border-radius:16px;padding:16px 16px 16px 24px;margin-bottom:12px}
+.tag::before{content:"";position:absolute;left:0;top:14px;bottom:14px;width:4px;border-radius:0 4px 4px 0;background:var(--o);box-shadow:0 0 10px rgba(254,105,1,.5)}
+.tag.late::before{background:var(--red);box-shadow:0 0 10px rgba(255,91,76,.5)}.tag.done::before{background:#3a3a40;box-shadow:none}
+.row{display:flex;flex-wrap:wrap;gap:6px 14px;align-items:baseline;justify-content:space-between}
+.tag h3{font-size:25px;font-style:italic}
+.meta{font-size:14px;color:var(--mute)}
+.pill{display:inline-block;font-size:13px;font-weight:600;padding:3px 10px;border-radius:99px;background:#2a2a2f;white-space:nowrap}
+.pill.late{background:var(--red);color:#fff}.pill.today{background:var(--o);color:var(--oink)}.pill.ok{background:rgba(61,220,132,.15);color:var(--ok)}
+.items{margin:8px 0;padding:0;list-style:none;font-size:15px}
+.items li{padding:4px 0;border-bottom:1px solid var(--line)}
+.items small{display:block;color:var(--mute);font-size:13px}
+.num{white-space:nowrap;font-variant-numeric:tabular-nums}
+.thumbs{display:flex;gap:6px;flex-wrap:wrap;margin:8px 0}
+.thumbs img{width:64px;height:64px;object-fit:cover;border-radius:8px;border:1px solid var(--line);cursor:zoom-in}
+.btns{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
+button.b{min-height:44px;padding:0 16px;border-radius:10px;border:1px solid var(--line);background:#202024;color:var(--ink);font:600 15px Barlow,sans-serif;cursor:pointer}
+button.b.p{background:var(--o);border-color:var(--o);color:var(--oink);box-shadow:0 4px 16px rgba(254,105,1,.3)}
+button.b:disabled{opacity:.6;cursor:wait}
+button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible{outline:3px solid var(--o);outline-offset:2px}
+form,.panel{background:linear-gradient(160deg,#1a1a1e,#131316);border:1px solid var(--line);border-radius:16px;padding:16px;margin-bottom:14px}
+fieldset{border:0;margin:0 0 14px;padding:0}
+legend{font:italic 700 23px "Barlow Condensed",sans-serif;margin-bottom:8px;color:var(--ink)}
+label{display:block;font-size:14px;font-weight:600;margin:10px 0 4px;color:#d6d6d4}
+input,select,textarea{width:100%;font:16px Barlow,sans-serif;padding:10px 12px;border:1px solid var(--line);border-radius:10px;background:#0d0d0f;color:var(--ink);min-height:46px}
+input:focus,select:focus,textarea:focus{border-color:var(--o)}
+textarea{min-height:70px}
+.g2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0 12px}
+.g4{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:0 10px}
+.pick{display:flex;gap:10px;align-items:center;padding:8px 0;border-bottom:1px solid var(--line);font-size:15px}
+.pick input{width:22px;min-height:22px;height:22px;flex:none;accent-color:var(--o)}
+.pick>span:nth-child(2){flex:1}
+.sum{display:flex;justify-content:space-between;gap:10px;font:700 23px "Barlow Condensed",sans-serif;padding:10px 0;border-top:2px solid var(--o);margin-top:10px}
+canvas.sig{width:100%;height:150px;border:1px dashed var(--mute);border-radius:10px;background:#fff;touch-action:none;display:block}
+.dos{margin-top:10px;border-top:1px solid var(--line);padding-top:6px}
+.dos summary{cursor:pointer;font-weight:600;min-height:44px;display:flex;align-items:center;color:var(--o)}
+.dos h4{font:700 19px "Barlow Condensed",sans-serif;margin:14px 0 6px;display:flex;gap:8px;align-items:center}
+.dos h4 span{background:var(--o);color:#fff;border-radius:99px;width:24px;height:24px;display:inline-grid;place-items:center;font-size:14px}
+.kv{display:grid;grid-template-columns:minmax(0,9em) minmax(0,1fr);gap:4px 12px;font-size:15px;margin:0}
+.kv dt{color:var(--mute)}.kv dd{margin:0}
+.sigimg{background:#fff;border:1px solid var(--line);border-radius:8px;max-width:260px;width:100%;display:block;margin-top:6px;cursor:zoom-in}
+#lb{position:fixed;inset:0;background:rgba(0,0,0,.9);display:none;place-items:center;z-index:9;padding:16px;cursor:zoom-out}
+#lb.on{display:grid}#lb img{max-width:100%;max-height:100%;border-radius:8px}
+.empty{text-align:center;color:var(--mute);padding:30px 10px}
+.search{margin-bottom:12px}
+@media(max-width:600px){.g4{grid-template-columns:repeat(2,minmax(0,1fr))}.g2.s{grid-template-columns:1fr}.mini b{font-size:20px}}
+@media(prefers-reduced-motion:no-preference){.fx .kc,.fx .blk,.fx .tag{animation:in .35s ease-out both}.fx .k4 .kc:nth-child(2){animation-delay:.04s}.fx .k4 .kc:nth-child(3){animation-delay:.08s}.fx .k4 .kc:nth-child(4){animation-delay:.12s}@keyframes in{from{opacity:0;transform:translateY(8px)}}}
+</style>
+</head>
+<body data-view="accueil">
+<div class="app">
+<aside class="side">
+  <div class="sidelogo"><img src="logo.png" alt="Artois Loc" width="760" height="337"></div>
+  <button class="b p cta" data-go="sortie">+ Nouvelle sortie</button>
+  <nav class="sidenav" aria-label="Navigation"><button data-v="accueil" aria-selected="true"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11l9-7 9 7v9a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/></svg><span>Accueil</span></button><button data-v="cours"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h10"/></svg><span>Locations</span></button><button data-v="parc"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 8l9-5 9 5v8l-9 5-9-5z"/><path d="M3 8l9 5 9-5M12 13v8"/></svg><span>Parc</span></button><button data-v="clients"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4 4-6 8-6s8 2 8 6"/></svg><span>Clients</span></button><button data-v="menu"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16"/></svg><span>Menu</span></button><button data-v="histo"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg><span>Historique</span></button></nav>
+</aside>
+<div class="mainwrap">
+<div class="brand"><div class="logo"><img src="logo.png" alt="Artois Loc, tout se loue, tout simplement" width="760" height="337"></div>
+  <div class="hbtns"><button class="rb" id="bell" aria-label="Alertes"><svg class="i" viewBox="0 0 24 24"><path d="M6 8a6 6 0 0 1 12 0c0 7 3 8 3 8H3s3-1 3-8"/><path d="M10 20a2 2 0 0 0 4 0"/></svg><span class="bd" id="bellN"></span></button><button class="rb p" data-go="sortie" aria-label="Nouvelle sortie"><svg class="i" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg></button></div></div>
+<header class="top"><h1 id="vt">Tableau de bord</h1><button class="b p cta2" data-go="sortie">+ Sortie</button></header>
+<div id="lb" role="dialog" aria-label="Photo"><img alt=""></div>
+<main>
+  <div id="banner"></div>
+  <section id="v-accueil" class="fx"></section>
+  <section id="v-cours" hidden></section>
+  <section id="v-sortie" hidden></section>
+  <section id="v-parc" hidden></section>
+  <section id="v-clients" hidden></section>
+  <section id="v-histo" hidden></section>
+  <section id="v-menu" hidden></section>
+</main>
+</div>
+</div>
+<nav class="bottom" aria-label="Navigation"><button data-v="accueil" aria-selected="true"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11l9-7 9 7v9a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/></svg><span>Accueil</span></button><button data-v="cours"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h10"/></svg><span>Locations</span></button><button data-v="parc"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 8l9-5 9 5v8l-9 5-9-5z"/><path d="M3 8l9 5 9-5M12 13v8"/></svg><span>Parc</span></button><button data-v="clients"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4 4-6 8-6s8 2 8 6"/></svg><span>Clients</span></button><button data-v="menu"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16"/></svg><span>Menu</span></button></nav>
+<script>
+{
+const $=s=>document.querySelector(s);
+const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const eur=n=>(Math.round((+n||0)*100)/100).toLocaleString('fr-FR',{minimumFractionDigits:0,maximumFractionDigits:2})+' €';
+const pad=n=>String(n).padStart(2,'0');
+const today=()=>{const d=new Date();return d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate())};
+const nowH=()=>{const d=new Date();return pad(d.getHours())+':'+pad(d.getMinutes())};
+const fr=s=>{if(!s)return'';const[y,m,d]=s.split('-');return d+'/'+m+'/'+y};
+const frH=(d,h)=>fr(d)+(h?' à '+h.replace(':','h'):'');
+const addDays=(a,n)=>{const[y,m,d]=a.split('-');const t=new Date(Date.UTC(+y,m-1,+d+n));return t.getUTCFullYear()+'-'+pad(t.getUTCMonth()+1)+'-'+pad(t.getUTCDate())};
+const days=(a,b)=>{const p=s=>{const[y,m,d]=s.split('-');return Date.UTC(+y,m-1,+d)};return Math.round((p(b)-p(a))/864e5)};
+const PIECES=['Carte d\'identité','Permis de conduire','Passeport','Justificatif de domicile','Kbis (pro)','Non vérifiée'];
+const ETAT_DEF='Propre, complet et en état de marche';
+const openD=new Set(),pend={sPh:[],rPh:[]};let per='s',off=0,chartD=null,busy=false,clients=[],selClient=null,cq='',dirty=false,db=null,assets=null,mcp=null,parc=[],locs=[],view='accueil',retourId=null,editId=null,q='';
+const local={parc:new Map(),locations:new Map(),clients:new Map()};
+const SV=p=>'<svg class="i" viewBox="0 0 24 24" aria-hidden="true">'+p+'</svg>';
+const IC={cal:SV('<rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4M7 14h2M11 14h2M15 14h2M7 17h2M11 17h2"/>'),back:SV('<path d="M3 12a9 9 0 1 0 3-6.7"/><path d="M3 3v6h6"/>'),warn:SV('<path d="M12 3l10 18H2z"/><path d="M12 10v5M12 18h.01"/>'),chart:SV('<path d="M5 20V13M10 20V9M15 20v-5M20 20V5"/>'),wrench:SV('<path d="M14.7 6.3a4 4 0 0 0-5.4 5.4L3 18l3 3 6.3-6.3a4 4 0 0 0 5.4-5.4l-2.5 2.5-2.5-.5-.5-2.5z"/>'),clock:SV('<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>'),mail:SV('<rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3 7l9 6 9-6"/>'),tag:SV('<path d="M3 12V3h9l9 9-9 9z"/><circle cx="7.5" cy="7.5" r="1.5"/>'),check:SV('<circle cx="12" cy="12" r="9"/><path d="M8 12l3 3 5-6"/>'),hist:SV('<path d="M3 12a9 9 0 1 0 3-6.7"/><path d="M3 3v6h6M12 8v4l3 2"/>'),trophy:SV('<path d="M8 4h8v5a4 4 0 0 1-8 0z"/><path d="M8 6H4a3 3 0 0 0 4 4M16 6h4a3 3 0 0 1-4 4M12 13v4M8 21h8M9 17h6"/>'),cube:SV('<path d="M3 8l9-5 9 5v8l-9 5-9-5z"/><path d="M3 8l9 5 9-5M12 13v8"/>'),chev:SV('<path d="M9 6l6 6-6 6"/>'),up:'<svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" aria-hidden="true"><path d="M12 19V5M6 11l6-6 6 6"/></svg>'};
+
+/* ---------- stockage ---------- */
+async function save(col,id,data){if(db){await db.collection(col).doc(id).set(data)}else{local[col].set(id,{id,...data});sync()}}
+async function patch(col,id,data){if(db){await db.collection(col).doc(id).update(data)}else{const o=local[col].get(id);local[col].set(id,{...o,...data});sync()}}
+async function del(col,id){if(db)await db.collection(col).doc(id).delete();else{local[col].delete(id);sync()}}
+function sync(){parc=[...local.parc.values()];locs=[...local.locations.values()];clients=[...local.clients.values()];if(busy)return;dirty=false;render()}
+const newId=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,6);
+function shrink(file,max,q){return new Promise(res=>{const u=URL.createObjectURL(file),im=new Image();im.onload=()=>{const r=Math.min(1,max/Math.max(im.width,im.height)),c=document.createElement('canvas');c.width=Math.round(im.width*r);c.height=Math.round(im.height*r);c.getContext('2d').drawImage(im,0,0,c.width,c.height);URL.revokeObjectURL(u);c.toBlob(b=>res(b||file),'image/jpeg',q)};im.onerror=()=>{URL.revokeObjectURL(u);res(file)};im.src=u})}
+async function upload(files,raw){
+  if(!assets||!files||!files.length)return[];
+  const out=[];for(const f of files){try{const b=raw?f:await shrink(f,1600,.82);const r=await assets.upload(b);out.push(r.id)}catch(e){}}
+  return out;
+}
+const img=id=>'<img src="/_blob/'+encodeURIComponent(id)+'" alt="">';
+
+/* ---------- calculs ---------- */
+const sortedIds=()=>new Set(locs.filter(l=>l.statut==='en_cours').flatMap(l=>(l.items||[]).map(i=>i.id)));
+function status(l){const t=today();if(l.retourPrevu<t)return'late';if(l.retourPrevu===t)return(l.retourHeure&&nowH()>l.retourHeure)?'late':'today';return''}
+
+/* ---------- vues ---------- */
+function refresh(){if(busy)return;if(!dirty&&!retourId)render()}
+function render(){dirty=false;bell();({accueil:vAccueil,cours:vCours,sortie:vSortie,parc:vParc,clients:vClients,histo:vHisto,menu:vMenu})[view]()}
+function kv(rows){return '<dl class="kv">'+rows.filter(r=>r[1]!==''&&r[1]!=null).map(r=>'<dt>'+r[0]+'</dt><dd>'+r[1]+'</dd>').join('')+'</dl>'}
+function dossier(l){
+  const c=l.client||{},r=l.retour;
+  let h='<details class="dos" data-id="'+esc(l.id)+'"'+(openD.has(l.id)?' open':'')+'><summary>Voir le dossier complet (sortie et retour)</summary>';
+  h+='<h4><span>1</span>Client</h4>'+kv([['N° client',esc(c.num)],['Nom',esc(c.nom)],['Téléphone',esc(c.tel)],['E-mail',esc(c.email)],['Adresse ou lieu de livraison',esc(c.adresse)],['Pièce d\'identité vérifiée',esc(c.piece)]]);
+  h+='<h4><span>2</span>Matériel</h4><ul class="items">'+(l.items||[]).map(i=>'<li>'+esc(i.nom)+' <span class="meta num">'+eur(i.prixJour)+'/j</span><small>État attendu au retour : '+esc(i.etatAttendu||ETAT_DEF)+'</small></li>').join('')+'</ul>';
+  h+='<h4><span>3</span>Dates et caution</h4>'+kv([['Départ',esc(frH(l.depart,l.departHeure))],['Retour prévu',esc(frH(l.retourPrevu,l.retourHeure))],['Nombre de jours',esc(l.nbJours||Math.max(1,days(l.depart,l.retourPrevu)+1))],['Prix par jour',eur(l.prixJourLoc||(+l.total||0)/Math.max(1,days(l.depart,l.retourPrevu)+1))],['Prix de la location',eur(l.total)],['Caution',eur(l.caution)],['Mode de caution',esc(l.cautionMode)],['État au départ',esc(l.etatDepart||'Non renseigné')]]);
+  h+=(l.photosDepart||[]).length?'<div class="meta">Photos au départ</div><div class="thumbs">'+l.photosDepart.map(img).join('')+'</div>':'<div class="meta">Pas de photo au départ.</div>';
+  if(assets)h+='<label for="ad-'+esc(l.id)+'">Ajouter des photos au départ</label><input id="ad-'+esc(l.id)+'" type="file" accept="image/*" multiple data-addph="'+esc(l.id)+'" data-k="photosDepart">';
+  h+='<h4><span>4</span>Signature du client</h4>'+(l.signature?'<img class="sigimg" src="/_blob/'+encodeURIComponent(l.signature)+'" alt="Signature">':'<div class="meta">Pas de signature.</div>')+
+     '<div class="meta" style="margin-top:6px">Bon envoyé par e-mail : '+(l.bonEnvoye?esc(fr(l.bonEnvoye.slice(0,10))):'non')+'</div>'+(c.email&&r?'<div class="btns"><button class="b" data-mail="'+esc(l.id)+'" data-kind="sortie">Renvoyer le bon de sortie</button></div>':'');
+  if(r){const d=r.detail||{};
+    h+='<h4><span>5</span>Retour</h4>'+kv([['Rendu le',esc(frH(r.date,r.heure))],['État du matériel',esc(r.etat)],['Remarques',esc(r.note)],['Retard',eur(d.retard)+(r.joursRetard!=null?' ('+esc(r.joursRetard)+' j)':'')],['Nettoyage',eur(d.nettoyage)],['Casse',eur(d.casse)],['Autre',eur(d.autre)],['Total retenues','<b>'+eur(r.retenues)+'</b>'],['Caution rendue','<b>'+eur(r.cautionRendue)+'</b>'],['Récap envoyé',l.recapEnvoye?esc(fr(l.recapEnvoye.slice(0,10))):'non']]);
+    h+=(r.photos||[]).length?'<div class="meta">Photos au retour</div><div class="thumbs">'+r.photos.map(img).join('')+'</div>':'<div class="meta">Pas de photo au retour.</div>';
+    if(assets)h+='<label for="ar-'+esc(l.id)+'">Ajouter des photos au retour</label><input id="ar-'+esc(l.id)+'" type="file" accept="image/*" multiple data-addph="'+esc(l.id)+'" data-k="retour">';
+  }else h+='<h4><span>5</span>Retour</h4><div class="meta">Pas encore rendu.</div>';
+  return h+'</details>';
+}
+function card(l,full){
+  const st=status(l),done=l.statut==='rendu';
+  const lateTxt=l.retourPrevu<today()?'En retard de '+days(l.retourPrevu,today())+' j':'En retard';
+  const pill=done?'<span class="pill ok">Rendu le '+esc(frH(l.retour?.date,l.retour?.heure))+'</span>':st==='late'?'<span class="pill late">'+lateTxt+'</span>':st==='today'?'<span class="pill today">Retour aujourd\'hui'+(l.retourHeure?' avant '+esc(l.retourHeure.replace(':','h')):'')+'</span>':'<span class="pill">Retour le '+esc(fr(l.retourPrevu))+'</span>';
+  let h='<article class="tag '+(done?'done':st)+'"><div class="row"><h3>'+esc(l.client?.nom)+'</h3>'+pill+'</div>'+
+  '<div class="meta">'+esc([l.client?.num,l.client?.tel,l.client?.email].filter(Boolean).join(' · '))+'</div>'+
+  '<div class="meta">Départ '+esc(frH(l.depart,l.departHeure))+' · retour '+esc(frH(l.retourPrevu,l.retourHeure))+'</div>'+
+  '<ul class="items">'+(l.items||[]).map(i=>'<li>'+esc(i.nom)+(i.etatAttendu?'<small>Retour attendu : '+esc(i.etatAttendu)+'</small>':'')+'</li>').join('')+'</ul>'+
+  '<div class="row meta"><span>Location <b class="num">'+eur(l.total)+'</b></span><span>Caution <b class="num">'+eur(l.caution)+'</b> ('+esc(l.cautionMode)+')</span></div>';
+  if(l.etatDepart)h+='<div class="meta">État au départ : '+esc(l.etatDepart)+'</div>';
+  if(done&&l.retour){const r=l.retour;h+='<div class="meta">Retour : '+esc(r.etat)+(r.note?' · '+esc(r.note):'')+'<br>Retenues <b class="num">'+eur(r.retenues)+'</b> · caution rendue <b class="num">'+eur(r.cautionRendue)+'</b></div>';}
+  const sent=[l.bonEnvoye?'Bon envoyé le '+fr(l.bonEnvoye.slice(0,10)):'',l.rappelEnvoye?'rappel envoyé':'',l.recapEnvoye?'récap de retour envoyé':''].filter(Boolean).join(' · ');
+  if(sent)h+='<div class="meta">✉ '+esc(sent)+'</div>';
+  h+='<div class="btns">';
+  if(!done)h+='<button class="b p" data-ret="'+esc(l.id)+'">Enregistrer le retour</button>';
+  if(l.client?.email)h+='<button class="b" data-mail="'+esc(l.id)+'" data-kind="'+(done?'retour':'sortie')+'">'+(done?'Envoyer le récap de retour':(l.bonEnvoye?'Renvoyer le bon':'Envoyer le bon au client'))+'</button>';
+  h+='<button class="b" data-copy="'+esc(l.id)+'">Copier le bon</button>';
+  if(full)h+='<button class="b" data-dell="'+esc(l.id)+'">Supprimer</button>';
+  h+='</div><div class="msg" id="m-'+esc(l.id)+'"></div>'+dossier(l)+'</article>';
+  if(retourId===l.id&&!done)h+=formRetour(l);
+  return h;
+}
+function vCours(){
+  const c=locs.filter(l=>l.statut==='en_cours').sort((a,b)=>(a.retourPrevu+(a.retourHeure||'')).localeCompare(b.retourPrevu+(b.retourHeure||'')));
+  $('#v-cours').innerHTML=c.length?c.map(l=>card(l)).join(''):'<div class="empty">Aucune location en cours.<br><br><button class="b p" data-go="sortie">Faire une sortie</button></div>';
+}
+function lateDays(l,d,h){const n=days(l.retourPrevu,d);if(n<0)return 0;return n+((l.retourHeure&&h&&h>l.retourHeure)?1:0)}
+function formRetour(l){
+  pend.rPh=[];const nbJ=+l.nbJours||Math.max(1,days(l.depart,l.retourPrevu)+1),perDay=+l.prixJourLoc||Math.round(((+l.total||0)/nbJ||(l.items||[]).reduce((s,i)=>s+(+i.prixJour||0),0))*100)/100,late=lateDays(l,today(),nowH());
+  const ck=(v,c)=>'<label class="pick"><input type="checkbox" name="rEt" value="'+v+'"'+(c?' checked':'')+'><span>'+v+'</span></label>';
+  return '<form class="panel" id="fRet" data-pj="'+perDay+'"><fieldset><legend>Retour de '+esc(l.client?.nom)+'</legend>'+
+  '<div class="g2"><div><label for="rDate">Date de retour</label><input id="rDate" type="date" value="'+today()+'"></div><div><label for="rH">Heure</label><input id="rH" type="time" value="'+nowH()+'"></div></div>'+
+  '<label>État du matériel (plusieurs choix possibles)</label>'+ck('Conforme à l\'état attendu',true)+ck('À nettoyer')+ck('Endommagé')+ck('Incomplet')+
+  '<label for="rPh">Photos au retour (une par une ou plusieurs à la fois)</label><input id="rPh" type="file" accept="image/*" multiple '+(assets?'':'disabled')+'><div class="thumbs" id="rPh-pv"></div>'+
+  '<label>Retenues sur caution</label><div class="g2"><div><label for="rJ">Jours de retard</label><input id="rJ" type="number" min="0" step="1" inputmode="numeric" value="'+late+'"></div>'+
+  '<div><label for="rRet">Retard ('+eur(perDay)+'/j, soit '+eur(l.total)+' sur '+nbJ+' j)</label><input id="rRet" type="number" min="0" inputmode="decimal" value="'+(late*perDay)+'"></div></div>'+
+  '<div class="g2"><div><label for="rNet">Nettoyage</label><input id="rNet" type="number" min="0" inputmode="decimal" value="0"></div>'+
+  '<div><label for="rCas">Casse</label><input id="rCas" type="number" min="0" inputmode="decimal" value="0"></div></div>'+
+  '<label for="rAut">Autre</label><input id="rAut" type="number" min="0" inputmode="decimal" value="0">'+
+  '<label for="rNote">Remarques</label><textarea id="rNote" placeholder="Pièce manquante, rayure, accord client…"></textarea>'+
+  '<div class="sum"><span>Caution à rendre</span><span class="num" id="rRend">'+eur(Math.max(0,l.caution-late*perDay))+'</span></div>'+
+  (l.client?.email?'<label class="pick"><input type="checkbox" id="rSend" checked><span>Envoyer le récap de retour au client par e-mail</span></label>':'')+
+  '<div class="btns"><button class="b p" type="submit">Valider le retour</button><button class="b" type="button" data-cancel>Annuler</button></div></fieldset></form>';
+}
+function vSortie(){
+  const out=sortedIds();
+  const dispo=parc.filter(p=>p.etat!=='En panne').sort((a,b)=>(a.cat||'').localeCompare(b.cat||'')||a.nom.localeCompare(b.nom));
+  pend.sPh=[];const sc=clients.find(c=>c.id===selClient)||{};
+  $('#v-sortie').innerHTML='<form id="fSortie"><fieldset><legend>Client</legend>'+
+  '<label for="cFind">Client déjà enregistré</label><input id="cFind" type="search" autocomplete="off" placeholder="Nom, prénom, n° client, téléphone ou e-mail" value="'+esc(sc.id?cLabel(sc):'')+'"><div id="cRes"></div>'+
+  '<p class="note" id="cInfo">'+(sc.id?'Fiche '+esc(sc.num)+' chargée.':'Nouveau client : une fiche avec un numéro sera créée.')+'</p>'+
+  '<div class="g2 s"><div><label for="cNom">Nom</label><input id="cNom" required autocomplete="off" value="'+esc(sc.nom)+'"></div><div><label for="cTel">Téléphone</label><input id="cTel" type="tel" inputmode="tel" value="'+esc(sc.tel)+'"></div></div>'+
+  '<label for="cMail">E-mail (pour le bon et le rappel)</label><input id="cMail" type="email" inputmode="email" autocomplete="off" value="'+esc(sc.email)+'">'+
+  '<label for="cAdr">Adresse ou lieu de livraison</label><input id="cAdr" value="'+esc(sc.adresse)+'">'+
+  '<label>Pièces vérifiées (plusieurs choix possibles)</label>'+PIECES.map(v=>'<label class="pick"><input type="checkbox" name="cId" value="'+v+'"'+(String(sc.piece||'').split(', ').includes(v)?' checked':'')+'><span>'+v+'</span></label>').join('')+'</fieldset>'+
+  '<fieldset><legend>Matériel</legend>'+(dispo.length?dispo.map(p=>{const busy=out.has(p.id);return '<label class="pick"><input type="checkbox" name="it" value="'+esc(p.id)+'" '+(busy?'disabled':'')+'><span>'+esc(p.nom)+(busy?' <span class="pill">déjà sorti</span>':'')+'</span><span class="num meta">'+eur(p.prixJour)+'/j</span></label>'}).join(''):'<p class="note">Ajoute d\'abord ton matériel dans l\'onglet Parc.</p>')+'</fieldset>'+
+  '<fieldset><legend>Dates et caution</legend><div class="g2"><div><label for="dDep">Départ</label><input id="dDep" type="date" value="'+today()+'"></div><div><label for="hDep">Heure de départ</label><input id="hDep" type="time" value="'+nowH()+'"></div></div>'+
+  '<div class="g2"><div><label for="dRet">Retour prévu</label><input id="dRet" type="date" min="'+today()+'" value="'+today()+'"></div><div><label for="hRet">Heure limite de retour</label><input id="hRet" type="time" value="18:00"></div></div>'+
+  '<div class="g2"><div><label for="nbJ">Nombre de jours</label><input id="nbJ" type="number" min="1" step="1" inputmode="numeric" value="1"></div><div><label for="sPj">Prix par jour</label><input id="sPj" type="number" min="0" inputmode="decimal" value="0"></div></div>'+
+  '<div class="g2"><div><label for="sTot">Prix de la location</label><input id="sTot" type="number" min="0" inputmode="decimal" value="0"></div><div><label for="sCau">Caution</label><input id="sCau" type="number" min="0" inputmode="decimal" value="0"></div></div>'+
+  '<label for="sMode">Mode de caution</label><select id="sMode"><option>Empreinte bancaire</option><option>Chèque</option><option>Espèces</option><option>Virement</option></select>'+
+  '<label for="sEtat">État au départ</label><textarea id="sEtat" placeholder="Propre, complet, rayure sur le capot…"></textarea>'+
+  '<label for="sPh">Photos au départ (une par une ou plusieurs à la fois)</label><input id="sPh" type="file" accept="image/*" multiple '+(assets?'':'disabled')+'><div class="thumbs" id="sPh-pv"></div>'+(assets?'':'<p class="note">Photos indisponibles dans cet affichage.</p>')+'</fieldset>'+
+  '<fieldset><legend>Signature du client</legend><canvas class="sig" id="sig"></canvas><div class="btns"><button class="b" type="button" id="sigClr">Effacer la signature</button></div></fieldset>'+
+  '<label class="pick"><input type="checkbox" id="sSend" checked><span>Envoyer le bon au client par e-mail après validation</span></label>'+
+  '<div class="sum"><span>Total location</span><span class="num" id="sSum">0 €</span></div>'+
+  '<div class="btns"><button class="b p" type="submit">Valider la sortie</button></div></form>';
+  setupSig();recalc({id:'init'});
+}
+function vParc(){
+  const out=sortedIds(),e=parc.find(p=>p.id===editId)||{};
+  const list=[...parc].sort((a,b)=>(a.cat||'').localeCompare(b.cat||'')||a.nom.localeCompare(b.nom));
+  $('#v-parc').innerHTML='<form id="fParc"><fieldset><legend>'+(editId?'Modifier':'Ajouter du matériel')+'</legend>'+
+  '<div class="g2 s"><div><label for="pNom">Désignation</label><input id="pNom" required value="'+esc(e.nom)+'"></div><div><label for="pCat">Catégorie</label><input id="pCat" list="cats" value="'+esc(e.cat)+'"><datalist id="cats"><option>Outillage</option><option>Jardin</option><option>Nettoyage</option><option>Remorques</option><option>Gonflables</option><option>Événementiel</option><option>Climatisation</option><option>Maison</option><option>Tireuse à bière</option><option>Loisirs</option></datalist></div></div>'+
+  '<div class="g4"><div><label for="pVal">Valeur</label><input id="pVal" type="number" min="0" inputmode="decimal" value="'+esc(e.valeur)+'"></div><div><label for="pPj">Prix / jour</label><input id="pPj" type="number" min="0" inputmode="decimal" value="'+esc(e.prixJour)+'"></div><div><label for="pCau">Caution</label><input id="pCau" type="number" min="0" inputmode="decimal" value="'+esc(e.caution)+'"></div><div><label for="pEt">État</label><select id="pEt">'+['Disponible','En panne'].map(o=>'<option'+(e.etat===o?' selected':'')+'>'+o+'</option>').join('')+'</select></div></div>'+
+  '<label for="pAtt">État attendu au retour</label><textarea id="pAtt" placeholder="'+ETAT_DEF+'. Ex. : nettoyé, lame propre, plein d\'essence fait">'+esc(e.etatAttendu)+'</textarea>'+
+  '<div class="btns"><button class="b p" type="submit">'+(editId?'Enregistrer':'Ajouter')+'</button>'+(editId?'<button class="b" type="button" data-cancelp>Annuler</button><button class="b" type="button" data-delp="'+esc(editId)+'">Supprimer</button>':'')+'</div></fieldset></form>'+
+  (list.length?list.map(p=>'<article class="tag '+(out.has(p.id)?'':'done')+'"><div class="row"><h3>'+esc(p.nom)+'</h3><span class="pill '+(out.has(p.id)?'today':p.etat==='En panne'?'late':'ok')+'">'+(out.has(p.id)?'Sorti':esc(p.etat||'Disponible'))+'</span></div><div class="row meta"><span>'+esc(p.cat||'Sans catégorie')+'</span><span class="num">'+(p.prixJour?eur(p.prixJour)+'/j':'prix à compléter')+' · caution '+(p.caution?eur(p.caution):'à compléter')+' · valeur '+(p.valeur?eur(p.valeur):'?')+'</span></div><div class="meta">Retour attendu : '+esc(p.etatAttendu||ETAT_DEF)+'</div><div class="btns"><button class="b" data-editp="'+esc(p.id)+'">Modifier</button></div></article>').join(''):'<div class="empty">Ton parc est vide.</div>');
+}
+
+/* ---------- tableau de bord ---------- */
+function revenus(){const r=[];locs.forEach(l=>{if(l.statut==='annulee')return;r.push({date:l.depart,m:+l.total||0,l});if(l.retour&&l.retour.retenues)r.push({date:l.retour.date,m:+l.retour.retenues||0,l,ret:1})});return r}
+const JOURS=['Lun','Mar','Mer','Jeu','Ven','Sam','Dim'],MOIS=['janvier','février','mars','avril','mai','juin','juillet','août','septembre','octobre','novembre','décembre'],MC=['Jan','Fév','Mar','Avr','Mai','Juin','Juil','Août','Sep','Oct','Nov','Déc'];
+function monday(t,o){const[y,m,d]=t.split('-');const dow=(new Date(+y,m-1,+d).getDay()+6)%7;return addDays(t,-dow+7*o)}
+const sumR=(rev,a,b)=>rev.filter(r=>r.date>=a&&r.date<=b).reduce((s,r)=>s+r.m,0);
+function monthRange(o){const t=new Date();const d=new Date(t.getFullYear(),t.getMonth()+o,1),y=d.getFullYear(),m=d.getMonth(),n=new Date(y,m+1,0).getDate(),s=y+'-'+pad(m+1)+'-';return{y,m,n,a:s+'01',b:s+pad(n),s}}
+function series(rev){
+  const t=today();
+  if(per==='s'){const mon=monday(t,off),pts=JOURS.map((j,i)=>{const d=addDays(mon,i);return{x:j,v:sumR(rev,d,d),cur:d===t}});const pm=monday(t,off-1);return{pts,tot:pts.reduce((a,p)=>a+p.v,0),prev:sumR(rev,pm,addDays(pm,6)),lab:'Du '+fr(mon).slice(0,5)+' au '+fr(addDays(mon,6)).slice(0,5),pl:'semaine précédente'}}
+  if(per==='m'){const R=monthRange(off),pts=[];for(let i=1;i<=R.n;i++){const d=R.s+pad(i);pts.push({x:String(i),v:sumR(rev,d,d),cur:d===t})}const P=monthRange(off-1);return{pts,tot:pts.reduce((a,p)=>a+p.v,0),prev:sumR(rev,P.a,P.b),lab:MOIS[R.m][0].toUpperCase()+MOIS[R.m].slice(1)+' '+R.y,pl:'mois précédent'}}
+  const y=new Date().getFullYear()+off,pts=MC.map((x,i)=>{const s=y+'-'+pad(i+1);return{x,v:rev.filter(r=>(r.date||'').startsWith(s)).reduce((a,r)=>a+r.m,0),cur:t.startsWith(s)}});
+  return{pts,tot:pts.reduce((a,p)=>a+p.v,0),prev:rev.filter(r=>(r.date||'').startsWith(String(y-1))).reduce((a,r)=>a+r.m,0),lab:'Année '+y,pl:'année précédente'};
+}
+function niceMax(v){if(v<=0)return 300;const p=Math.pow(10,Math.floor(Math.log10(v))),n=v/p;return(n<=1.5?1.5:n<=3?3:n<=6?6:12)*p}
+const ce=n=>Math.round(n).toLocaleString('fr-FR')+' €';
+function drawChart(){
+  const s=$('#chart');if(!s||!chartD)return;const W=s.clientWidth,H=s.clientHeight;if(!W||!H)return;
+  const pts=chartD.pts,mx=niceMax(Math.max(...pts.map(p=>p.v))),L=W<520?44:58,R=12,T=12,B=26,iw=W-L-R,ih=H-T-B;
+  const X=i=>L+(pts.length===1?iw/2:i*iw/(pts.length-1)),Y=v=>T+ih-(v/mx)*ih,cl=y=>Math.max(T,Math.min(T+ih,y));
+  const P=pts.map((p,i)=>[X(i),Y(p.v)]);
+  let d='M'+P[0][0]+','+P[0][1];
+  for(let i=0;i<P.length-1;i++){const p0=P[i-1]||P[i],p1=P[i],p2=P[i+1],p3=P[i+2]||p2;d+=' C'+(p1[0]+(p2[0]-p0[0])/6)+','+cl(p1[1]+(p2[1]-p0[1])/6)+' '+(p2[0]-(p3[0]-p1[0])/6)+','+cl(p2[1]-(p3[1]-p1[1])/6)+' '+p2[0]+','+p2[1]}
+  let g='<defs><linearGradient id="ga" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fe6901" stop-opacity=".55"/><stop offset="1" stop-color="#fe6901" stop-opacity="0"/></linearGradient><filter id="gl" x="-10%" y="-50%" width="120%" height="200%"><feGaussianBlur stdDeviation="3"/></filter></defs>';
+  for(let k=0;k<=3;k++){const v=mx*k/3,y=Y(v);g+='<line x1="'+L+'" x2="'+(W-R)+'" y1="'+y+'" y2="'+y+'" stroke="#2c2c31" stroke-width="1"/><text x="'+(L-8)+'" y="'+(y+4)+'" text-anchor="end" fill="#9c9da4" font-size="12" font-family="Barlow">'+esc(ce(v))+'</text>'}
+  const step=pts.length>20?(W<520?7:5):pts.length>7&&W<420?2:1;
+  pts.forEach((p,i)=>{if(pts.length>7)g+='';else g+='<line x1="'+X(i)+'" x2="'+X(i)+'" y1="'+T+'" y2="'+(T+ih)+'" stroke="#222226" stroke-width="1"/>';if(i%step===0||i===pts.length-1&&pts.length<=12)g+='<text x="'+X(i)+'" y="'+(H-6)+'" text-anchor="middle" fill="'+(p.cur?'#fe6901':'#c9c9cc')+'" font-size="13" font-weight="'+(p.cur?700:500)+'" font-family="Barlow">'+esc(p.x)+'</text>'});
+  g+='<path d="'+d+' L'+P[P.length-1][0]+','+(T+ih)+' L'+P[0][0]+','+(T+ih)+'Z" fill="url(#ga)"/>';
+  g+='<path d="'+d+'" fill="none" stroke="#fe6901" stroke-width="5" opacity=".5" filter="url(#gl)"/><path d="'+d+'" fill="none" stroke="#ff7a1f" stroke-width="3" stroke-linecap="round"/>';
+  const ci=pts.findIndex(p=>p.cur),hi=ci>=0?ci:pts.length-1;
+  if(pts.length<=12)P.forEach((p,i)=>{if(i!==hi)g+='<circle cx="'+p[0]+'" cy="'+p[1]+'" r="4.5" fill="#fe6901" stroke="#151518" stroke-width="2"/>'});
+  g+='<circle cx="'+P[hi][0]+'" cy="'+P[hi][1]+'" r="8" fill="#151518" stroke="#fe6901" stroke-width="3"/><circle cx="'+P[hi][0]+'" cy="'+P[hi][1]+'" r="3" fill="#fff"/>';
+  s.innerHTML=g;
+}
+const chartRO=new ResizeObserver(()=>drawChart());
+function alertsList(){
+  const t=today(),cours=locs.filter(l=>l.statut==='en_cours'),act=parc.filter(p=>!p.archive),al=[];
+  const it=l=>(l.items||[]).map(i=>i.nom).join(', ');
+  cours.filter(l=>status(l)==='late').forEach(l=>{const n=days(l.retourPrevu,t);al.push({ic:'warn',r:1,t:'Location en retard',s:it(l)+' · '+(l.client?.nom||''),e:n>0?'Retard de<br>'+n+' jour'+(n>1?'s':''):'Retard<br>aujourd\'hui',open:l.id})});
+  cours.filter(l=>l.retourPrevu===t&&status(l)!=='late').forEach(l=>al.push({ic:'clock',t:'Retour attendu',s:it(l)+' · '+(l.client?.nom||''),e:'Aujourd\'hui'+(l.retourHeure?'<br>à '+esc(l.retourHeure.replace(':','h')):''),open:l.id}));
+  cours.filter(l=>l.client?.email&&!l.bonEnvoye).forEach(l=>al.push({ic:'mail',t:'Bon de sortie non envoyé',s:l.client?.nom||'',e:'À envoyer',open:l.id}));
+  act.filter(p=>p.etat==='En panne').forEach(p=>al.push({ic:'wrench',t:'Matériel indisponible',s:p.nom,e:'En attente<br>de réparation',go:'parc'}));
+  const lim=addDays(t,-30);
+  locs.filter(l=>l.retour&&l.retour.date>=lim&&/Endommag|Incomplet/.test(l.retour.etat||'')).forEach(l=>(l.items||[]).forEach(i=>{const p=parc.find(x=>x.id===i.id);if(p&&p.etat!=='En panne')al.push({ic:'wrench',t:'Matériel à vérifier',s:i.nom+' · '+l.retour.etat,e:'Retour du<br>'+fr(l.retour.date).slice(0,5),open:l.id})}));
+  const np=act.filter(p=>!p.prixJour).length;if(np)al.push({ic:'tag',t:'Prix par jour manquant',s:np+' matériel(s) dans le parc',e:'À compléter',go:'parc'});
+  const nc=act.filter(p=>!p.caution).length;if(nc)al.push({ic:'tag',t:'Caution manquante',s:nc+' matériel(s) dans le parc',e:'À compléter',go:'parc'});
+  return al;
+}
+function bell(){const n=alertsList().length;$('#bellN').textContent=n?String(n):''}
+function vAccueil(){
+  const t=today(),mo=t.slice(0,7),out=sortedIds(),cours=locs.filter(l=>l.statut==='en_cours');
+  const act=parc.filter(p=>!p.archive),outN=act.filter(p=>out.has(p.id)).length,panne=act.filter(p=>!out.has(p.id)&&p.etat==='En panne').length,dispo=act.length-outN-panne;
+  const rev=revenus(),caM=rev.filter(r=>(r.date||'').startsWith(mo)).reduce((a,r)=>a+r.m,0),PM=monthRange(-1),caPM=sumR(rev,PM.a,PM.b);
+  const caJ=sumR(rev,t,t),cau=cours.reduce((a,l)=>a+(+l.caution||0),0),taux=act.length?Math.round(outN/act.length*100):0;
+  const late=cours.filter(l=>status(l)==='late'),tod=cours.filter(l=>l.retourPrevu===t&&status(l)!=='late');
+  const evo=(a,b)=>b?Math.round((a-b)/b*100):null,eM=evo(caM,caPM);
+  const dstr=new Date().toLocaleDateString('fr-FR',{weekday:'long',day:'numeric',month:'long',year:'numeric'});
+  const st=late.length?['bad',late.length+' retard'+(late.length>1?'s':'')+' à traiter']:tod.length?['warn',tod.length+' retour'+(tod.length>1?'s':'')+' aujourd\'hui']:['','Activité normale'];
+  let h='<div class="dh"><div><h1>Tableau de bord</h1><div class="sub">'+esc(dstr[0].toUpperCase()+dstr.slice(1))+' · '+nowH().replace(':','h')+'</div></div><span class="state '+st[0]+'"><i></i>'+esc(st[1])+'</span></div>';
+  const kc=(go,ic,icc,lab,val,vc,sub,chev)=>'<button class="kc" data-go="'+go+'"><span class="ki '+icc+'">'+ic+'</span><span><span class="kl">'+lab+'</span><b class="num '+vc+'">'+val+'</b><small>'+sub+'</small></span>'+(chev?'<span class="ch">'+IC.chev+'</span>':'')+'</button>';
+  h+='<div class="k4">'+
+    kc('histo','€','eur','CA du mois',eur(caM),'o',eM===null?'Pas de comparaison':'<span class="'+(eM>=0?'up':'dn')+'">'+(eM>=0?'↑ +':'↓ ')+eM+' %</span> vs mois précédent')+
+    kc('cours',IC.cal,'','Locations actives',cours.length,'',outN+' matériel'+(outN>1?'s':'')+' sortis')+
+    kc('cours',IC.back,'','À récupérer',tod.length,'',tod.length>1?'Retours prévus aujourd\'hui':'Retour prévu aujourd\'hui',1)+
+    kc('cours',IC.warn,'red','En retard',late.length,late.length?'r':'',late.length>1?'Retours à traiter':'Retour à traiter',1)+'</div>';
+  chartD=series(rev);const ev=evo(chartD.tot,chartD.prev);
+  h+='<div class="blk"><div class="bh"><h2>'+IC.chart+'Évolution du chiffre d\'affaires</h2><div class="seg" role="group" aria-label="Période">'+[['s','7j'],['m','Mois'],['a','Année']].map(p=>'<button data-per="'+p[0]+'" aria-pressed="'+(per===p[0])+'">'+p[1]+'</button>').join('')+'</div></div>'+
+    '<div class="cg"><div><div class="big num">'+eur(chartD.tot)+'</div><div class="lab">'+esc(chartD.lab)+'</div>'+
+    (ev===null?'<div class="ev nu">—</div><div class="evl">Rien sur la '+esc(chartD.pl.replace('précédent','précédente').replace('mois précédente','période précédente'))+'</div>':'<div class="ev '+(ev>=0?'up':'dn')+'">'+(ev>=0?'+':'')+ev+' %</div><div class="evl">'+(ev>=0?'↑':'↓')+' vs '+esc(chartD.pl)+'</div>')+
+    '<div class="pnav"><button data-off="-1" aria-label="Période précédente">‹</button><button data-off="1" aria-label="Période suivante">›</button>'+(off?'<button data-off="0" style="width:auto;padding:0 12px;font-size:14px">Aujourd\'hui</button>':'')+'</div></div>'+
+    '<div class="fig"><svg id="chart" role="img" aria-label="Courbe du chiffre d\'affaires"></svg></div></div>'+
+    '<p class="note" style="margin:10px 0 0">CA = prix des locations au départ + retenues au retour. Les cautions ne sont jamais comptées.</p></div>';
+  const pc=v=>act.length?(v/act.length*100):0;
+  h+='<div class="blk"><div class="bh" style="margin-bottom:10px"><h2>'+IC.wrench+'État du parc matériel</h2><button class="link" data-go="parc">Voir tout →</button></div>'+
+    '<div class="pbar">'+(outN?'<i class="a" style="width:'+pc(outN)+'%"></i>':'')+(panne?'<i class="b" style="width:'+pc(panne)+'%"></i>':'')+'</div>'+
+    '<div class="leg"><span><i class="dot" style="background:var(--o)"></i><b>'+outN+'</b> en location</span><span><i class="dot" style="background:#6b6b72"></i><b>'+panne+'</b> indisponible'+(panne>1?'s':'')+'</span><span><i class="dot" style="background:#34343a"></i><b>'+dispo+'</b> disponible'+(dispo>1?'s':'')+'</span></div></div>';
+  const al=alertsList();
+  h+='<div class="cols"><div class="blk" id="actions"><div class="bh"><h2>'+IC.check+'Actions à effectuer</h2>'+(al.length?'<span class="cnt">'+al.length+' alerte'+(al.length>1?'s':'')+'</span>':'')+'</div>'+
+    (al.length?al.map(a=>'<button class="act" '+(a.open?'data-open="'+esc(a.open)+'"':'data-go="'+a.go+'"')+'><span class="ai '+(a.r?'r':'')+'">'+IC[a.ic]+'</span><span><strong>'+esc(a.t)+'</strong><small>'+esc(a.s)+'</small></span><em class="'+(a.r?'r':'')+'">'+a.e+'</em><span class="ch">'+IC.chev+'</span></button>').join(''):'<p class="note">Rien à faire pour l\'instant. Tout est en ordre.</p>')+'</div>';
+  const evs=[],it=l=>(l.items||[]).map(i=>i.nom).join(', ');
+  locs.forEach(l=>{if(l.statut==='annulee')return;if(l.depart<=t)evs.push({k:(l.depart||'')+(l.departHeure||'')+'0',d:l.depart,h:l.departHeure,b:'Nouvelle location',s:it(l)});const r=l.retour;if(r){evs.push({k:r.date+(r.heure||'')+'1',d:r.date,h:r.heure,b:'Retour enregistré',s:it(l)});if(+r.cautionRendue>0)evs.push({k:r.date+(r.heure||'')+'2',d:r.date,h:r.heure,b:'Caution restituée',s:eur(r.cautionRendue)})}});
+  evs.sort((a,b)=>b.k.localeCompare(a.k));
+  const when=e=>e.d===t?(e.h?e.h.replace(':','h'):'Aujourd\'hui'):e.d===addDays(t,-1)?'Hier':fr(e.d).slice(0,5);
+  h+='<div class="blk"><div class="bh"><h2>'+IC.hist+'Dernières activités</h2></div>'+(evs.length?'<ol class="tl">'+evs.slice(0,6).map(e=>'<li><time>'+esc(when(e))+'</time><span><b>'+esc(e.b)+'</b><span>'+esc(e.s)+'</span></span></li>').join('')+'</ol>':'<p class="note">Aucune activité pour l\'instant.</p>')+'</div></div>';
+  const cnt={};locs.forEach(l=>{if(l.statut==='annulee')return;(l.items||[]).forEach(i=>{cnt[i.nom]=(cnt[i.nom]||0)+1})});const top=Object.entries(cnt).sort((a,b)=>b[1]-a[1])[0];
+  const C=2*Math.PI*22;
+  h+='<div class="blk duo"><div><span class="tro">'+IC.trophy.replace('class="i"','class="i" style="width:40px;height:40px"')+'</span><span><span class="t">Matériel le plus loué</span><span class="v" style="display:block">'+(top?esc(top[0]):'—')+'</span>'+(top?'<span class="meta">'+top[1]+' location'+(top[1]>1?'s':'')+'</span>':'')+'</span></div>'+
+    '<div><svg width="58" height="58" viewBox="0 0 58 58" aria-hidden="true" style="flex:none"><circle cx="29" cy="29" r="22" fill="none" stroke="#2c2c31" stroke-width="7"/><circle cx="29" cy="29" r="22" fill="none" stroke="#fe6901" stroke-width="7" stroke-linecap="round" stroke-dasharray="'+(C*taux/100)+' '+C+'" transform="rotate(-90 29 29)"/></svg><span><span class="t">Taux d\'utilisation</span><span class="v" style="display:block">'+taux+' %</span></span></div></div>';
+  h+='<div class="mini"><div><b class="num">'+eur(caJ)+'</b><span>CA du jour</span></div><div><b class="num">'+eur(sumR(rev,monday(t,0),addDays(monday(t,0),6)))+'</b><span>CA de la semaine</span></div><div><b class="num">'+eur(cau)+'</b><span>Cautions détenues</span></div></div>';
+  const fut=locs.filter(l=>l.statut==='en_cours'&&l.depart>t).sort((a,b)=>a.depart.localeCompare(b.depart)).slice(0,5);
+  if(fut.length)h+='<div class="blk"><div class="bh"><h2>'+IC.cal+'Prochaines locations</h2></div>'+fut.map(l=>'<button class="li" data-open="'+esc(l.id)+'"><span>'+esc(l.client?.nom)+'<small>'+esc(it(l))+'</small></span><span class="meta num">'+esc(frH(l.depart,l.departHeure))+'</span></button>').join('')+'</div>';
+  $('#v-accueil').innerHTML=h;
+  chartRO.disconnect();const s=$('#chart');if(s){chartRO.observe(s);drawChart()}
+}
+function vMenu(){
+  $('#v-menu').innerHTML='<div class="blk"><div class="bh"><h2>Raccourcis</h2></div><button class="li" data-go="sortie"><span>Nouvelle sortie</span><span class="meta">›</span></button><button class="li" data-go="cours"><span>Locations en cours</span><span class="meta">›</span></button><button class="li" data-go="histo"><span>Historique des locations</span><span class="meta">›</span></button><button class="li" data-go="clients"><span>Fichier clients</span><span class="meta">›</span></button><button class="li" data-go="parc"><span>Parc matériel</span><span class="meta">›</span></button></div>'+
+  '<div class="blk"><div class="bh"><h2>Sauvegarde</h2></div><p class="note">Copie toutes les données (parc, clients, locations) au format texte, à coller dans une note ou un mail pour garder une sauvegarde.</p><button class="b" id="bkp">Copier une sauvegarde complète</button></div>';
+}
+const norm=v=>String(v||'').normalize('NFD').replace(/[̀-ͯ]/g,'').toLowerCase().trim();
+function pickClient(id){const c=clients.find(x=>x.id===id);if(!c)return;selClient=c.id;$('#cFind').value=cLabel(c);$('#cRes').innerHTML='';$('#cNom').value=c.nom||'';$('#cTel').value=c.tel||'';$('#cMail').value=c.email||'';$('#cAdr').value=c.adresse||'';const pc=String(c.piece||'').split(', ');document.querySelectorAll('input[name=cId]').forEach(i=>i.checked=pc.includes(i.value));$('#cInfo').textContent='Fiche '+c.num+' chargée.'}
+const cLabel=c=>c.num+' · '+c.nom+(c.tel?' · '+c.tel:'');
+function nextNum(){const m=clients.reduce((a,c)=>Math.max(a,parseInt(String(c.num||'').replace(/\D/g,''))||0),0);return 'C'+String(m+1).padStart(4,'0')}
+function vClients(){
+  const list=clients.filter(c=>!cq||norm(JSON.stringify(c)).includes(norm(cq))).sort((a,b)=>String(b.num).localeCompare(String(a.num)));
+  $('#v-clients').innerHTML='<input class="search" id="cq" placeholder="Rechercher par nom, n° client, téléphone…" value="'+esc(cq)+'"><p class="note">'+clients.length+' client(s) enregistré(s). Une fiche est créée automatiquement à chaque nouvelle sortie.</p>'+
+  (list.length?list.map(c=>{const ls=locs.filter(l=>l.client?.id===c.id),last=ls.map(l=>l.depart).sort().pop();return '<article class="tag done"><div class="row"><h3>'+esc(c.nom)+'</h3><span class="pill">'+esc(c.num)+'</span></div><div class="meta">'+esc([c.tel,c.email].filter(Boolean).join(' · '))+'</div>'+(c.adresse?'<div class="meta">'+esc(c.adresse)+'</div>':'')+'<div class="meta">'+ls.length+' location(s)'+(last?' · dernière le '+esc(fr(last)):'')+'</div><div class="btns"><button class="b p" data-newfor="'+esc(c.id)+'">Nouvelle sortie</button></div></article>'}).join(''):'<div class="empty">Aucun client pour l\'instant.</div>');
+}
+function vHisto(){
+  const r=locs.filter(l=>l.statut==='rendu').filter(l=>!q||JSON.stringify([l.client,l.items]).toLowerCase().includes(q)).sort((a,b)=>(b.retour?.date||'').localeCompare(a.retour?.date||''));
+  const ca=r.reduce((s,l)=>s+(+l.total||0)+(+l.retour?.retenues||0),0);
+  $('#v-histo').innerHTML='<input class="search" id="q" placeholder="Rechercher un client ou un matériel" value="'+esc(q)+'"><p class="note">'+r.length+' location(s) rendue(s) · encaissé <b class="num">'+eur(ca)+'</b> (locations + retenues)</p>'+(r.length?r.map(l=>card(l,true)).join(''):'<div class="empty">Rien pour l\'instant.</div>');
+}
+
+/* ---------- signature ---------- */
+let sigDirty=false;
+function setupSig(){
+  const c=$('#sig');if(!c)return;sigDirty=false;
+  const fit=()=>{const r=c.getBoundingClientRect();c.width=r.width*devicePixelRatio;c.height=r.height*devicePixelRatio;const x=c.getContext('2d');x.scale(devicePixelRatio,devicePixelRatio);x.lineWidth=2.2;x.lineCap='round';x.strokeStyle='#111';sigDirty=false};
+  fit();let on=false;const x=()=>c.getContext('2d');
+  const pt=e=>{const r=c.getBoundingClientRect();return[e.clientX-r.left,e.clientY-r.top]};
+  c.onpointerdown=e=>{on=true;c.setPointerCapture(e.pointerId);const[a,b]=pt(e);x().beginPath();x().moveTo(a,b)};
+  c.onpointermove=e=>{if(!on)return;dirty=true;const[a,b]=pt(e);x().lineTo(a,b);x().stroke();sigDirty=true};
+  c.onpointerup=()=>on=false;
+  $('#sigClr').onclick=fit;
+}
+const sigBlob=()=>new Promise(r=>{const c=$('#sig');if(!c||!sigDirty||!assets)return r(null);c.toBlob(b=>r(b),'image/png')});
+
+async function addPhotos(inp){
+  const l=locs.find(x=>x.id===inp.dataset.addph);if(!l)return;const lab=inp.previousElementSibling;if(lab)lab.textContent='Envoi des photos…';
+  const ids=await upload(inp.files);dirty=false;
+  if(!ids.length){if(lab)lab.textContent='Échec de l\'ajout, réessaie';return}
+  if(inp.dataset.k==='retour')await patch('locations',l.id,{retour:{...l.retour,photos:[...(l.retour?.photos||[]),...ids]}});
+  else await patch('locations',l.id,{photosDepart:[...(l.photosDepart||[]),...ids]});
+  const m=document.getElementById('m-'+l.id);if(m){m.className='msg good';m.textContent=ids.length+' photo(s) ajoutée(s). Tu peux renvoyer le mail.'}
+}
+/* ---------- e-mails ---------- */
+const b64=blob=>new Promise((res,rej)=>{const fr=new FileReader();fr.onload=()=>res(String(fr.result).split(',')[1]);fr.onerror=rej;fr.readAsDataURL(blob)});
+async function fetchBlob(u){const r=await fetch(u);if(!r.ok)throw 0;return r.blob()}
+const td='style="padding:6px 0;border-bottom:1px solid #eee"';
+function mailHtml(l,kind,photoCids,sigCid,extra){
+  const items=(l.items||[]).map(i=>'<tr><td '+td+'><b>'+esc(i.nom)+'</b><br><span style="color:#555;font-size:13px">État attendu au retour : '+esc(i.etatAttendu||ETAT_DEF)+'</span></td></tr>').join('');
+  const head=kind==='retour'?'Récapitulatif de retour':'Bon de sortie';
+  let h='<div style="font-family:Arial,Helvetica,sans-serif;color:#18181a;max-width:600px"><img src="cid:att0" alt="Artois Loc" width="300" style="display:block;margin-bottom:12px">'+
+  '<div style="border-top:5px solid #fe6901;padding-top:10px"><h2 style="margin:0 0 8px">'+head+'</h2>'+
+  '<p>Bonjour '+esc(l.client?.nom)+',</p>'+(kind==='retour'?'<p>Merci pour votre location. Voici le récapitulatif du retour.</p>':'<p>Merci pour votre confiance. Voici le récapitulatif de votre location.</p>')+
+  '<table style="width:100%;border-collapse:collapse;font-size:15px">'+
+  (l.client?.num?'<tr><td '+td+'>N° client</td><td '+td+' align="right"><b>'+esc(l.client.num)+'</b></td></tr>':'')+'<tr><td '+td+'>Départ</td><td '+td+' align="right"><b>'+esc(frH(l.depart,l.departHeure))+'</b></td></tr>'+
+  '<tr><td '+td+'>Retour au plus tard</td><td '+td+' align="right"><b style="color:#fe6901">'+esc(frH(l.retourPrevu,l.retourHeure))+'</b></td></tr>'+
+  (l.nbJours?'<tr><td '+td+'>Durée</td><td '+td+' align="right"><b>'+esc(l.nbJours)+' jour(s)</b></td></tr>':'')+'<tr><td '+td+'>Prix de la location</td><td '+td+' align="right"><b>'+eur(l.total)+'</b></td></tr>'+
+  '<tr><td '+td+'>Caution</td><td '+td+' align="right"><b>'+eur(l.caution)+'</b> ('+esc(l.cautionMode)+')</td></tr></table>'+
+  '<h3 style="margin:18px 0 6px">Matériel loué</h3><table style="width:100%;border-collapse:collapse">'+items+'</table>';
+  if(l.etatDepart)h+='<p><b>État constaté au départ :</b> '+esc(l.etatDepart)+'</p>';
+  if(kind==='retour'&&l.retour){const r=l.retour;h+='<h3 style="margin:18px 0 6px">Retour</h3><p>Rendu le '+esc(frH(r.date,r.heure))+' · '+esc(r.etat)+(r.note?'<br>'+esc(r.note):'')+'</p><p>Retenues : <b>'+eur(r.retenues)+'</b><br>Caution restituée : <b>'+eur(r.cautionRendue)+'</b></p>'}
+  if(photoCids.length)h+='<h3 style="margin:18px 0 6px">Photos '+(kind==='retour'?'du retour':'au départ')+'</h3>'+photoCids.map(c=>'<img src="cid:'+c+'" width="280" style="margin:0 6px 6px 0;border-radius:6px">').join('');
+  if(extra)h+='<p style="color:#555;font-size:13px">'+extra+'</p>';
+  if(sigCid)h+='<p style="margin-top:16px;color:#555;font-size:13px">Signature du client au départ :</p><img src="cid:'+sigCid+'" width="220">';
+  if(kind!=='retour')h+='<p style="margin-top:18px">Merci de rapporter le matériel dans l\'état attendu indiqué ci-dessus, avant l\'heure limite de retour. Un retard ou un nettoyage nécessaire peut être retenu sur la caution.</p>';
+  return h+'<p>À bientôt,<br><b>Artois Loc</b><br><i>Tout se loue, tout simplement.</i><br>artoislocation@gmail.com</p></div></div>';
+}
+function mailText(l,kind){return bon(l)+'\n\n'+(kind==='retour'?'Merci pour votre location.':'Merci de rapporter le matériel dans l\'état attendu avant l\'heure limite.')+'\n\nArtois Loc · artoislocation@gmail.com'}
+const ERR={server_not_connected:'Gmail n\'est pas connecté : ajoute-le dans Réglages › Connecteurs de Claude.',needs_reauth:'La connexion Gmail a expiré : reconnecte-la dans Réglages › Connecteurs.',selection_required:'Plusieurs comptes Gmail sont connectés : choisis celui d\'Artois Loc quand Claude te le demande.',approval_required:'Il faut autoriser l\'envoi : réessaie et accepte la demande de Claude.',not_in_manifest:'L\'envoi par Gmail n\'est pas autorisé pour cette page.',blocked_by_policy:'Ton organisation bloque l\'envoi depuis cette page.'};
+async function sendMail(l,kind,el){
+  const say=(t,c)=>{const m=$('#m-'+l.id);if(m){m.className='msg '+(c||'');m.textContent=t}};
+  if(!mcp){say('Envoi indisponible dans cet affichage. Utilise « Copier le bon ».','err');return}
+  if(!l.client?.email){say('Pas d\'adresse e-mail pour ce client.','err');return}
+  if(el){el.disabled=true;el.textContent='Envoi…'}
+  try{
+    const att=[{content:await b64(await fetchBlob('logo-mail.jpg')),filename:'artois-loc.jpg',mimeType:'image/jpeg',inline:true}];
+    let budget=760000,skipped=0;const cids=[];
+    const ids=kind==='retour'?(l.retour?.photos||[]):(l.photosDepart||[]);
+    for(const id of ids){try{const s=await shrink(await fetchBlob('/_blob/'+encodeURIComponent(id)),900,.7),c=await b64(s);if(c.length>budget){skipped++;continue}budget-=c.length;att.push({content:c,filename:'photo-'+(att.length)+'.jpg',mimeType:'image/jpeg',inline:true});cids.push('att'+(att.length-1))}catch(_){skipped++}}
+    let sigCid=null;
+    if(kind!=='retour'&&l.signature){try{const c=await b64(await fetchBlob('/_blob/'+encodeURIComponent(l.signature)));if(c.length<budget){att.push({content:c,filename:'signature.png',mimeType:'image/png',inline:true});sigCid='att'+(att.length-1)}}catch(_){}}
+    const extra=skipped?skipped+' photo(s) supplémentaire(s) disponible(s) sur demande.':'';
+    const subject=(kind==='retour'?'Artois Loc · Récapitulatif de retour · ':'Artois Loc · Bon de sortie · ')+fr(l.depart)+' · '+(l.client?.nom||'');
+    await mcp.callTool('Gmail','send_message',{to:[l.client.email],subject,body:mailText(l,kind),htmlBody:mailHtml(l,kind,cids,sigCid,extra),attachments:att});
+    await patch('locations',l.id,kind==='retour'?{recapEnvoye:new Date().toISOString()}:{bonEnvoye:new Date().toISOString()});
+    say('E-mail envoyé à '+l.client.email+' ✓','good');
+  }catch(e){
+    const code=e?.code;
+    say(ERR[code]||(code==='tool_error'?'Gmail a refusé l\'envoi : '+(e.message||''):'L\'envoi n\'a pas pu être confirmé ('+(code||'erreur')+'). Vérifie dans Gmail avant de renvoyer.'),'err');
+  }
+  if(el){el.disabled=false;el.textContent=kind==='retour'?'Envoyer le récap de retour':'Renvoyer le bon'}
+}
+
+/* ---------- événements ---------- */
+const mins=(d,h)=>{const[y,m,dd]=d.split('-');const[H,M]=(h||'00:00').split(':');return Date.UTC(+y,m-1,+dd,+H,+M)/6e4};
+function recalc(src){
+  const f=$('#fSortie');if(!f)return;const id=src?.id||'items';
+  const ids=[...f.querySelectorAll('input[name=it]:checked')].map(i=>i.value),sel=parc.filter(p=>ids.includes(p.id));
+  const dep=$('#dDep').value,hd=$('#hDep').value,hr=$('#hRet').value;$('#dRet').min=dep;
+  if(id==='nbJ'){const n=Math.max(1,parseInt($('#nbJ').value)||1);$('#dRet').value=addDays(dep,(hr>hd)?n-1:n)}
+  if($('#dRet').value<dep)$('#dRet').value=dep;
+  if(mins($('#dRet').value,hr)<=mins(dep,hd))$('#dRet').value=addDays($('#dRet').value,1);
+  const n=Math.max(1,Math.ceil((mins($('#dRet').value,hr)-mins(dep,hd))/1440));
+  if(id!=='nbJ')$('#nbJ').value=n;
+  if(id==='items'){$('#sPj').value=sel.reduce((s,p)=>s+(+p.prixJour||0),0);$('#sCau').value=sel.reduce((s,p)=>s+(+p.caution||0),0)}
+  if(id==='sTot')$('#sPj').value=Math.round((+$('#sTot').value||0)/n*100)/100;
+  else $('#sTot').value=Math.round((+$('#sPj').value||0)*n*100)/100;
+  $('#sSum').textContent=eur($('#sTot').value)+' · '+n+' j · retour le '+frH($('#dRet').value,hr);
+}
+function showPend(k){const pv=document.getElementById(k+'-pv');if(!pv)return;pv.innerHTML=pend[k].map((f,i)=>'<span style="position:relative;display:inline-block"><img src="'+URL.createObjectURL(f)+'" alt=""><button type="button" class="b" data-rmph="'+k+':'+i+'" aria-label="Retirer la photo" style="position:absolute;top:-8px;right:-8px;min-height:28px;height:28px;width:28px;padding:0;border-radius:99px">×</button></span>').join('')+(pend[k].length?'<span class="meta">'+pend[k].length+' photo(s) prête(s). Touche « Choisir » pour en ajouter.</span>':'')}
+function retCalc(src){
+  const l=locs.find(x=>x.id===retourId);if(!l)return;const pj=+$('#fRet').dataset.pj||0;
+  if(src&&(src.id==='rDate'||src.id==='rH'))$('#rJ').value=lateDays(l,$('#rDate').value,$('#rH').value);
+  if(src&&(src.id==='rDate'||src.id==='rH'||src.id==='rJ'))$('#rRet').value=(+$('#rJ').value||0)*pj;
+  const t=['#rRet','#rNet','#rCas','#rAut'].reduce((s,k)=>s+(+$(k).value||0),0);
+  $('#rRend').textContent=eur(Math.max(0,l.caution-t))+(t>l.caution?' · reste dû '+eur(t-l.caution):'');
+}
+function bon(l){
+  return 'ARTOIS LOC · BON DE LOCATION\nClient : '+(l.client?.nom||'')+' · '+(l.client?.tel||'')+'\nDépart : '+frH(l.depart,l.departHeure)+'\nRetour au plus tard : '+frH(l.retourPrevu,l.retourHeure)+'\nMatériel :\n'+(l.items||[]).map(i=>'- '+i.nom+' (retour attendu : '+(i.etatAttendu||ETAT_DEF)+')').join('\n')+'\nPrix : '+eur(l.total)+'\nCaution : '+eur(l.caution)+' ('+l.cautionMode+')'+(l.etatDepart?'\nÉtat au départ : '+l.etatDepart:'')+(l.retour?'\nRendu le '+frH(l.retour.date,l.retour.heure)+' · retenues '+eur(l.retour.retenues)+' · caution rendue '+eur(l.retour.cautionRendue):'');
+}
+const TITLES={accueil:'Tableau de bord',cours:'Locations en cours',sortie:'Nouvelle sortie',parc:'Parc matériel',clients:'Clients',histo:'Historique',menu:'Menu'},NAVOF={sortie:'cours',histo:'menu'};
+function go(v){view=v;document.body.dataset.view=v;const nv=NAVOF[v]||v;document.querySelectorAll('nav.bottom button').forEach(b=>b.setAttribute('aria-selected',b.dataset.v===nv));document.querySelectorAll('.sidenav button').forEach(b=>b.setAttribute('aria-selected',b.dataset.v===(v==='sortie'?'cours':v)));document.querySelectorAll('main section').forEach(s=>s.hidden=s.id!=='v-'+v);$('#vt').textContent=TITLES[v]||'';const sec=$('#v-'+v);sec.classList.add('fx');setTimeout(()=>sec.classList.remove('fx'),700);render();scrollTo(0,0)}
+function openLoc(id){const l=locs.find(x=>x.id===id);if(!l)return;openD.add(id);go(l.statut==='rendu'?'histo':'cours');setTimeout(()=>document.querySelector('details[data-id="'+id+'"]')?.scrollIntoView({behavior:'smooth',block:'center'}),60)}
+document.querySelectorAll('nav.bottom,.sidenav').forEach(n=>n.onclick=e=>{const b=e.target.closest('button');if(b)go(b.dataset.v)});
+$('#bell').onclick=()=>{if(view!=='accueil')go('accueil');setTimeout(()=>$('#actions')?.scrollIntoView({behavior:'smooth',block:'start'}),30)};
+document.addEventListener('input',e=>{
+  if(e.target.closest('form'))dirty=true;
+  if(e.target.closest('#fSortie')&&e.target.matches('#dDep,#hDep,#dRet,#hRet,#nbJ,#sPj,#sTot'))recalc(e.target);
+  if(e.target.closest('#fRet'))retCalc(e.target);
+  if(e.target.id==='cFind'){const q=norm(e.target.value),qd=e.target.value.replace(/\D/g,'');const r=q.length<1?[]:clients.filter(c=>!c.archive&&(norm([c.num,c.prenom,c.nom,c.email,c.adresse].join(' ')).includes(q)||(qd.length>=3&&String(c.tel||'').replace(/\D/g,'').includes(qd)))).slice(0,6);$('#cRes').innerHTML=r.map(c=>'<button type="button" class="li" data-pick="'+esc(c.id)+'"><span>'+esc([c.prenom,c.nom].filter(Boolean).join(' '))+'<small>'+esc([c.tel,c.email].filter(Boolean).join(' · '))+'</small></span><span class="pill">'+esc(c.num)+'</span></button>').join('')+(q&&!r.length?'<p class="note">Aucun client trouvé : remplis la fiche ci-dessous, il sera créé.</p>':'');if(!e.target.value){selClient=null;$('#cInfo').textContent='Nouveau client : une fiche avec un numéro sera créée.'}}
+  if(e.target.id==='cq'){cq=e.target.value.toLowerCase();vClients();const i=$('#cq');i.focus();i.setSelectionRange(i.value.length,i.value.length)}
+  if(e.target.id==='q'){q=e.target.value.toLowerCase();vHisto();const i=$('#q');i.focus();i.setSelectionRange(i.value.length,i.value.length)}
+});
+document.addEventListener('toggle',e=>{const d=e.target;if(d.matches&&d.matches('details.dos')){d.open?openD.add(d.dataset.id):openD.delete(d.dataset.id)}},true);
+document.addEventListener('click',e=>{const i=e.target.closest('.thumbs img,.sigimg');if(i){const lb=$('#lb');lb.querySelector('img').src=i.src;lb.classList.add('on')}else if(e.target.closest('#lb'))$('#lb').classList.remove('on')});
+document.addEventListener('keydown',e=>{if(e.key==='Escape')$('#lb').classList.remove('on')});
+document.addEventListener('change',e=>{if(e.target.closest('form'))dirty=true;
+  if(e.target.type==='file'&&pend[e.target.id]){pend[e.target.id].push(...e.target.files);e.target.value='';showPend(e.target.id)}
+  if(e.target.dataset.addph){addPhotos(e.target)}
+if(e.target.name==='cId'&&e.target.checked){document.querySelectorAll('input[name=cId]').forEach(i=>{if(i!==e.target&&(e.target.value==='Non vérifiée'||i.value==='Non vérifiée'))i.checked=false})}
+if(e.target.name==='rEt'&&e.target.checked){const all=[...document.querySelectorAll('input[name=rEt]')];if(e.target.value.startsWith('Conforme'))all.forEach(i=>{if(i!==e.target)i.checked=false});else all[0].checked=false}if(e.target.matches('input[name=it]'))recalc()});
+document.addEventListener('focusin',e=>{if(e.target.type==='number'){try{e.target.select()}catch(_){}}});
+document.addEventListener('click',async e=>{
+  const t=e.target.closest('button');if(!t)return;
+  if(t.matches('[data-cancel],[data-cancelp],[data-editp]'))dirty=false;
+  if(t.dataset.rmph){const[k,i]=t.dataset.rmph.split(':');pend[k].splice(+i,1);showPend(k);return}
+  if(t.dataset.per){per=t.dataset.per;off=0;vAccueil();return}
+  if(t.dataset.off!==undefined){off=t.dataset.off==='0'?0:off+(+t.dataset.off);vAccueil();return}
+  if(t.dataset.pick){pickClient(t.dataset.pick);return}
+  if(t.dataset.open){openLoc(t.dataset.open);return}
+  if(t.dataset.go)go(t.dataset.go);
+  if(t.id==='bkp'){try{await navigator.clipboard.writeText(JSON.stringify({exporte:new Date().toISOString(),parc,clients,locations:locs},null,1));t.textContent='Sauvegarde copiée ✓'}catch(_){t.textContent='Copie refusée'}}
+  if(t.dataset.newfor){selClient=t.dataset.newfor;go('sortie')}
+  if(t.dataset.ret){retourId=t.dataset.ret;vCours();$('#fRet')?.scrollIntoView({behavior:'smooth',block:'start'})}
+  if(t.hasAttribute('data-cancel')){retourId=null;vCours()}
+  if(t.dataset.editp){editId=t.dataset.editp;vParc();scrollTo(0,0)}
+  if(t.hasAttribute('data-cancelp')){editId=null;vParc()}
+  if(t.dataset.delp){if(t.dataset.sure){await del('parc',t.dataset.delp);editId=null}else{t.dataset.sure=1;t.textContent='Confirmer la suppression'}}
+  if(t.dataset.dell){if(t.dataset.sure){await del('locations',t.dataset.dell)}else{t.dataset.sure=1;t.textContent='Confirmer'}}
+  if(t.dataset.mail){const l=locs.find(x=>x.id===t.dataset.mail);if(l)sendMail(l,t.dataset.kind,t)}
+  if(t.dataset.copy){const l=locs.find(x=>x.id===t.dataset.copy);try{await navigator.clipboard.writeText(bon(l));t.textContent='Copié ✓'}catch(_){t.textContent='Copie refusée'}}
+});
+document.addEventListener('submit',async e=>{
+  e.preventDefault();if(busy)return;busy=true;const f=e.target,btn=f.querySelector('[type=submit]');btn.disabled=true;btn.textContent='Enregistrement…';
+  try{
+    if(f.id==='fParc'){
+      const id=editId||newId();
+      await save('parc',id,{nom:$('#pNom').value.trim(),cat:$('#pCat').value.trim(),valeur:+$('#pVal').value||0,prixJour:+$('#pPj').value||0,caution:+$('#pCau').value||0,etat:$('#pEt').value,etatAttendu:$('#pAtt').value.trim()});
+      busy=false;dirty=false;editId=null;vParc();bell();
+    }
+    if(f.id==='fSortie'){
+      const ids=[...f.querySelectorAll('input[name=it]:checked')].map(i=>i.value);
+      if(!ids.length){busy=false;btn.disabled=false;btn.textContent='Choisis au moins un matériel';return}
+      const wantMail=$('#sSend').checked;
+      if(mins($('#dRet').value,$('#hRet').value)<=mins($('#dDep').value,$('#hDep').value)){busy=false;btn.disabled=false;btn.textContent='Le retour doit être après le départ';return}
+      const photos=await upload(pend.sPh),sb=await sigBlob(),sig=sb?(await upload([sb],true))[0]||null:null;
+      const cf={nom:$('#cNom').value.trim(),tel:$('#cTel').value.trim(),email:$('#cMail').value.trim(),adresse:$('#cAdr').value.trim(),piece:[...document.querySelectorAll('input[name=cId]:checked')].map(i=>i.value).join(', ')||'Non vérifiée'};
+      const norm=x=>String(x||'').replace(/\s/g,'').toLowerCase();
+      let cl=clients.find(c=>c.id===selClient)||clients.find(c=>(cf.tel&&norm(c.tel)===norm(cf.tel))||(cf.email&&norm(c.email)===norm(cf.email)));
+      const cid=cl?cl.id:newId(),cnum=cl?cl.num:nextNum();
+      await save('clients',cid,{num:cnum,...cf,maj:new Date().toISOString()});
+      selClient=null;
+      const id=newId(),data={statut:'en_cours',client:{id:cid,num:cnum,...cf},
+        items:parc.filter(p=>ids.includes(p.id)).map(p=>({id:p.id,nom:p.nom,prixJour:+p.prixJour||0,etatAttendu:p.etatAttendu||ETAT_DEF})),
+        depart:$('#dDep').value,departHeure:$('#hDep').value,retourPrevu:$('#dRet').value,retourHeure:$('#hRet').value,
+        nbJours:+$('#nbJ').value||1,prixJourLoc:+$('#sPj').value||0,total:+$('#sTot').value||0,caution:+$('#sCau').value||0,cautionMode:$('#sMode').value,etatDepart:$('#sEtat').value.trim(),photosDepart:photos,signature:sig,creeLe:new Date().toISOString()};
+      await save('locations',id,data);
+      busy=false;dirty=false;go('cours');
+      if(wantMail&&data.client.email)sendMail({id,...data},'sortie',document.querySelector('[data-mail="'+id+'"]'));
+      return;
+    }
+    if(f.id==='fRet'){
+      const l=locs.find(x=>x.id===retourId),ret=['#rRet','#rNet','#rCas','#rAut'].map(k=>+$(k).value||0),tot=ret.reduce((a,b)=>a+b,0);
+      const photos=await upload(pend.rPh);
+      const{id,...body}=l;
+      const etat=[...document.querySelectorAll('input[name=rEt]:checked')].map(i=>i.value).join(', ')||'Non précisé',wantRecap=$('#rSend')?.checked;
+      const rdata={...body,statut:'rendu',retour:{date:$('#rDate').value,heure:$('#rH').value,etat,joursRetard:+$('#rJ').value||0,note:$('#rNote').value.trim(),photos,detail:{retard:ret[0],nettoyage:ret[1],casse:ret[2],autre:ret[3]},retenues:tot,cautionRendue:Math.max(0,l.caution-tot)}};
+      await save('locations',id,rdata);
+      busy=false;dirty=false;retourId=null;
+      if(wantRecap&&l.client?.email){go('histo');sendMail({id,...rdata},'retour',document.querySelector('[data-mail="'+id+'"]'))}else vCours();
+    }
+  }catch(err){busy=false;btn.disabled=false;btn.textContent='Erreur, réessayer';$('#banner').innerHTML='<div class="banner">Enregistrement impossible : '+esc(err?.code||err?.message||'erreur')+'</div>'}
+});
+
+/* ---------- démarrage ---------- */
+render();setTimeout(()=>$('#v-accueil').classList.remove('fx'),900);
+(async()=>{
+  const timer=setTimeout(()=>{if(!db)$('#banner').innerHTML='<div class="banner">Les données ne sont pas joignables pour l\'instant : ce que tu saisis ne sera pas conservé.</div>'},10000);
+  try{assets=await claude.use('assets')}catch(_){assets=null}
+  try{mcp=await claude.use('mcp')}catch(_){mcp=null}
+  try{db=await claude.use('db')}catch(_){db=null}
+  if(!db){clearTimeout(timer);$('#banner').innerHTML='<div class="banner">Mode démo : connecte-toi à Claude pour enregistrer les locations.</div>';render();return}
+  const on=(col,set)=>db.collection(col).onSnapshot(s=>{clearTimeout(timer);if(!s.metadata.fromCache)$('#banner').innerHTML='';set(s.docs.map(d=>({id:d.id,...d.data()})));refresh()},er=>{clearTimeout(timer);$('#banner').innerHTML='<div class="banner">Connexion aux données perdue ('+esc(er.code)+'). Recharge la page plus tard.</div>'});
+  on('parc',v=>parc=v);on('locations',v=>locs=v);on('clients',v=>clients=v);
+  render();
+})();
+}
+</script>
+</body>
+</html>
