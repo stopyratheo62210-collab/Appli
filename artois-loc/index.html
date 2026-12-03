@@ -243,6 +243,22 @@ a.b.p.ca{background:var(--o);color:#fff;box-shadow:0 4px 16px rgba(254,105,1,.3)
 button.ca{width:100%;border:0;cursor:pointer}
 .dem{border-color:rgba(254,105,1,.45)}.dq{padding:10px 0;border-bottom:1px solid var(--line)}.dq:last-child{border-bottom:0}.dq .row strong{font-size:17px}.sel{user-select:all}
 .creq.ok{color:var(--ok)}.creq.ok p{color:var(--ink)}.creq label{margin-top:8px}
+/* accueil simple */
+.s4{grid-template-columns:repeat(4,minmax(0,1fr))}
+@media(max-width:600px){.s4{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.st4{display:flex;flex-direction:column;align-items:flex-start;gap:2px;padding:14px;border-radius:16px;border:1px solid var(--line);border-left:5px solid var(--c);background:linear-gradient(160deg,var(--g1),var(--g2));color:var(--ink);font:inherit;cursor:pointer;text-align:left}
+.st4 b{font:700 clamp(34px,8vw,44px)/1 "Barlow Condensed",sans-serif;color:var(--c)}.st4 span{font-weight:600;font-size:15px;color:var(--soft)}
+.st4.g{--c:var(--ok)}.st4.o{--c:var(--o)}.st4.r{--c:var(--red)}.st4.m{--c:#7a7b82}
+.st4[aria-pressed=true]{box-shadow:0 0 0 2px var(--c) inset}
+html[data-mode=light] .st4{box-shadow:0 1px 2px rgba(0,0,0,.05),0 8px 24px rgba(0,0,0,.05)}
+#stq{margin-bottom:6px}
+.sr{display:grid;grid-template-columns:10px minmax(0,1fr) auto auto;gap:10px;align-items:center;padding:10px 0;border-bottom:1px solid var(--line)}
+.sr:last-child{border-bottom:0}
+.sr .sd{width:10px;height:10px;border-radius:99px;background:var(--ok)}.sr.out .sd{background:var(--o)}.sr.late .sd{background:var(--red)}.sr.panne .sd{background:#7a7b82}
+.sr strong{display:block;font-weight:600;font-size:16px}.sr small{display:block;color:var(--mute);font-size:14px}
+.sr.late small{color:var(--red)}
+button.b.sm{min-height:38px;padding:0 12px;font-size:14px}
+@media(max-width:420px){.sr{grid-template-columns:10px minmax(0,1fr) auto}.sr .pill{display:none}}
 </style>
 </head>
 <body data-view="accueil">
@@ -416,7 +432,7 @@ function vSortie(){
   '<div class="sum"><span>Total location</span><span class="num" id="sSum">0 €</span></div>'+
   '<div class="btns"><button class="b p" type="submit">Valider la sortie</button></div></form>';
   setupSig();recalc({id:'init'});
-  if(prefill){const P=prefill;$('#cNom').value=P.nom||'';$('#cTel').value=P.tel||'';$('#cMail').value=P.email||'';const cb=document.querySelector('input[name=it][value="'+CSS.escape(P.itemId||'')+'"]');if(P.d>=today()){$('#dDep').value=P.d;$('#dRet').value=P.r||P.d;recalc($('#dRet'))}if(cb&&!cb.disabled){cb.checked=true;recalc()}$('#cInfo').textContent='Pré-rempli depuis la demande de '+(P.nom||'')+'. Vérifie les heures et le prix.'}
+  if(prefill){const P=prefill;$('#cNom').value=P.nom||'';$('#cTel').value=P.tel||'';$('#cMail').value=P.email||'';const cb=document.querySelector('input[name=it][value="'+CSS.escape(P.itemId||'')+'"]');if(P.d>=today()){$('#dDep').value=P.d;$('#dRet').value=P.r||P.d;recalc($('#dRet'))}if(cb&&!cb.disabled){cb.checked=true;recalc()}if(P.key)$('#cInfo').textContent='Pré-rempli depuis la demande de '+(P.nom||'')+'. Vérifie les heures et le prix.';if(!P.key)prefill=null}
 }
 function vParc(){
   const out=sortedIds(),rz=nextResa(),e=parc.find(p=>p.id===editId)||{};
@@ -498,7 +514,7 @@ function todoList(){
   return al;
 }
 function pendDem(){const done=new Set(regl.demTraitees||[]);return dems.flatMap(d=>(d.reqs||[]).map(r=>({...r,key:d.id+':'+r.id}))).filter(r=>!done.has(r.key)).sort((a,b)=>String(b.le).localeCompare(String(a.le)))}
-function bell(){const D=dash(),n=D.late.length+D.tod.length+todoList().length+pendDem().length;$('#bellN').textContent=n?String(n):''}
+function bell(){const D=dash(),n=D.late.length+D.tod.length+pendDem().length;$('#bellN').textContent=n?String(n):''}
 function activities(){
   const ev=[],cn=l=>l.client?.nom||'Client',first=new Map();
   locs.forEach(l=>{
@@ -514,58 +530,35 @@ function activities(){
   const now=Date.now()+6e4;return ev.filter(e=>e.ts&&e.ts<=now).sort((a,b)=>b.ts-a.ts);
 }
 let actAll=false,objEdit=false,regl={};
+let stF='',stQ='';
+/* État de chaque matériel : loué (chez qui, jusqu'à quand), en retard, en panne ou disponible. */
+function stockState(p){
+  const t=today(),l=locs.find(x=>x.statut==='en_cours'&&x.depart<=t&&(x.items||[]).some(i=>i.id===p.id));
+  if(l){const late=status(l)==='late',who=l.client?.nom||'client',ret=dayLab(l.retourPrevu)+(l.retourHeure?' '+l.retourHeure.replace(':','h'):'');
+    return{k:late?'late':'out',txt:late?'En retard':'Loué',sub:'Chez '+who+' · '+(late?lateInfo(l).txt+' (prévu '+fr(l.retourPrevu).slice(0,5)+')':'retour '+ret),open:l.id}}
+  if(p.etat==='En panne')return{k:'panne',txt:'En panne',sub:'Indisponible'};
+  const r=locs.filter(x=>x.statut==='en_cours'&&x.depart>t&&(x.items||[]).some(i=>i.id===p.id)).sort((a,b)=>a.depart.localeCompare(b.depart))[0];
+  return{k:'ok',txt:'Disponible',sub:r?'Réservé à partir du '+fr(r.depart).slice(0,5)+' ('+(r.client?.nom||'')+')':'',open:r?r.id:null};
+}
+function stockList(){
+  const L=$('#stockL');if(!L)return;const ord={late:0,out:1,ok:2,panne:3};
+  const all=parc.filter(p=>!p.archive).map(p=>({p,s:stockState(p)}));
+  const list=all.filter(x=>(!stF||(stF==='loue'?(x.s.k==='out'||x.s.k==='late'):x.s.k===stF))&&(!stQ||norm(x.p.nom+' '+(x.p.cat||'')).includes(norm(stQ)))).sort((a,b)=>ord[a.s.k]-ord[b.s.k]||(a.p.nom||'').localeCompare(b.p.nom||''));
+  L.innerHTML=list.length?list.map(({p,s})=>'<div class="sr '+s.k+'"><span class="sd"></span><span class="si"><strong>'+esc(p.nom)+'</strong><small>'+esc(s.sub||p.cat||'')+'</small></span><span class="pill '+(s.k==='ok'?'ok':s.k==='late'?'late':s.k==='out'?'today':'')+'">'+esc(s.txt)+'</span>'+
+    (s.k==='ok'?'<button class="b sm" data-outp="'+esc(p.id)+'">Sortir</button>':s.open?'<button class="b sm" data-open="'+esc(s.open)+'">Voir</button>':'<button class="b sm" data-go="parc">Parc</button>')+'</div>').join(''):'<p class="note">Aucun matériel ne correspond.</p>';
+}
 function vAccueil(){
-  const D=dash(),t=D.t,rev=revenus();
-  const M=series(rev,'m',0),eM=evo(M.tot,M.prev),caJ=sumR(rev,t,t);
-  const encours=D.actives.reduce((s,l)=>s+(+l.total||0),0),cau=D.actives.reduce((s,l)=>s+(+l.caution||0),0);
-  const nMat=D.actives.reduce((s,l)=>s+(l.items||[]).length,0),nCli=new Set(D.actives.map(l=>l.client?.id||l.client?.nom)).size;
-  const dstr=new Date().toLocaleDateString('fr-FR',{weekday:'long',day:'numeric',month:'long',year:'numeric'});
-  const st=D.late.length?['bad',D.late.length+' retard'+(D.late.length>1?'s':'')+' à traiter']:D.tod.length?['warn',D.tod.length+' retour'+(D.tod.length>1?'s':'')+' aujourd\'hui']:['','Activité normale'];
-  const s=n=>n>1?'s':'';
-  let h='<div class="dh"><div><h1>Tableau de bord</h1><div class="sub">'+esc(dstr[0].toUpperCase()+dstr.slice(1))+' · '+nowH().replace(':','h')+'</div></div><span class="state '+st[0]+'"><i></i>'+esc(st[1])+'</span></div>';
-  const kc=(tg,ic,icc,lab,val,vc,sub,chev)=>'<button class="kc" '+tg+'><span class="ki '+icc+'">'+ic+'</span><span><span class="kl">'+lab+'</span><b class="num '+vc+'">'+val+'</b><small>'+sub+'</small></span>'+(chev?'<span class="ch">'+IC.chev+'</span>':'')+'</button>';
-  const nx=D.upcoming[0],ol=D.late[0];
+  const D=dash(),all=parc.filter(p=>!p.archive).map(p=>stockState(p)),n=k=>all.filter(s=>s.k===k).length,nOut=n('out')+n('late');
+  const st=D.late.length?['bad',D.late.length+' retard'+(D.late.length>1?'s':'')]:D.tod.length?['warn',D.tod.length+' retour'+(D.tod.length>1?'s':'')+' aujourd\'hui']:['','Tout est en ordre'];
+  const dstr=new Date().toLocaleDateString('fr-FR',{weekday:'long',day:'numeric',month:'long'});
+  let h='<div class="dh"><div><h1>Mon stock</h1><div class="sub">'+esc(dstr[0].toUpperCase()+dstr.slice(1))+'</div></div><span class="state '+st[0]+'"><i></i>'+esc(st[1])+'</span></div>';
+  const tile=(f,v,l,c)=>'<button class="st4 '+c+'" data-stf="'+f+'" aria-pressed="'+(stF===f)+'"><b class="num">'+v+'</b><span>'+l+'</span></button>';
+  h+='<div class="k4 s4">'+tile('ok',n('ok'),'Disponible'+(n('ok')>1?'s':''),'g')+tile('loue',nOut,'Loué'+(nOut>1?'s':''),'o')+tile('late',n('late'),'En retard','r')+tile('panne',n('panne'),'En panne','m')+'</div>';
   const pd=pendDem();
-  const demBlk=pd.length?'<div class="blk dem" id="demandes"><div class="bh"><h2>'+IC.mail+'Demandes de location</h2><span class="cnt">'+pd.length+' nouvelle'+(pd.length>1?'s':'')+'</span></div>'+pd.map(r=>'<div class="dq"><div class="row"><strong>'+esc(r.item?.nom)+'</strong><span class="meta">'+esc(whenTs(isoMs(r.le)))+'</span></div><div class="meta">'+esc(r.d===r.r?'Le '+fr(r.d):'Du '+fr(r.d)+' au '+fr(r.r))+'</div><div><b>'+esc(r.nom)+'</b> · <span class="sel">'+esc(r.tel)+'</span>'+(r.email?' · <span class="sel">'+esc(r.email)+'</span>':'')+'</div>'+(r.msg?'<div class="meta">« '+esc(r.msg)+' »</div>':'')+'<div class="btns"><button class="b p" data-demgo="'+esc(r.key)+'">Créer la sortie</button><button class="b" data-demok="'+esc(r.key)+'">Marquer comme traitée</button></div></div>').join('')+'</div>':'';
-  h+=demBlk+'<div class="k4">'+
-    kc('data-scroll="stats"','€','eur','CA du mois',eur(M.tot),'o',(eM===null?'<span class="nu">Pas de comparaison</span>':'<span class="'+(eM>=0?'up':'dn')+'">'+(eM>=0?'↑ +':'↓ ')+eM+' %</span> vs mois dernier à date')+'<span class="sl">Aujourd\'hui <b>'+eur(caJ)+'</b></span>',1)+
-    kc('data-go="cours"',IC.cal,'','Locations actives',D.actives.length,'',nMat+' matériel'+s(nMat)+' sorti'+s(nMat)+' · '+nCli+' client'+s(nCli)+'<span class="sl"><b>'+eur(encours)+'</b> en cours</span>',1)+
-    kc('data-scroll="retours"',IC.back,'','À récupérer',D.tod.length,'',(D.tod.length?'Retour'+s(D.tod.length)+' prévu'+s(D.tod.length)+' aujourd\'hui':'Aucun retour aujourd\'hui')+(nx?'<span class="sl">Prochain : <b>'+esc(nx.retourPrevu===t?(nx.retourHeure||'').replace(':','h')||'aujourd\'hui':dayLab(nx.retourPrevu))+'</b></span>':''),1)+
-    kc(D.late.length?'data-scroll="retards"':'data-go="cours"',IC.warn,'red','En retard',D.late.length,D.late.length?'r':'',D.late.length?'À traiter en priorité<span class="sl">Plus ancien : <b class="rd">'+esc(ol.txt)+'</b></span>':'Aucun retard',1)+'</div>';
-  // retards + retours
-  const row=(l,ic,red,em)=>'<button class="act" data-open="'+esc(l.id)+'"><span class="ai '+(red?'r':'')+'">'+ic+'</span><span><strong>'+esc(itemsTxt(l))+'</strong><small>'+esc((l.client?.nom||'')+(l.client?.tel?' · '+l.client.tel:''))+'</small></span><em class="'+(red?'r':'')+'">'+em+'</em><span class="ch">'+IC.chev+'</span></button>';
-  const bRet='<div class="blk" id="retours"><div class="bh"><h2>'+IC.back+'Prochains retours</h2>'+(D.tod.length?'<span class="cnt">'+D.tod.length+' aujourd\'hui</span>':'')+'</div>'+
-    (D.upcoming.length?D.upcoming.slice(0,5).map(l=>row(l,IC.clock,0,esc(dayLab(l.retourPrevu))+(l.retourHeure?'<br>'+esc(l.retourHeure.replace(':','h')):''))).join('')+(D.upcoming.length>5?'<button class="link" data-go="cours">Voir les '+D.upcoming.length+' locations en cours →</button>':''):'<p class="note">Aucun retour prévu : pas de location en cours.</p>')+'</div>';
-  const bLate=D.late.length?'<div class="blk late" id="retards"><div class="bh"><h2>'+IC.warn+'Retards prioritaires</h2><span class="cnt r">'+D.late.length+'</span></div>'+
-    D.late.slice(0,5).map(x=>row(x.l,IC.warn,1,esc(x.txt)+'<br><span class="mu">prévu '+esc(fr(x.l.retourPrevu).slice(0,5)+(x.l.retourHeure?' '+x.l.retourHeure.replace(':','h'):''))+'</span>')).join('')+(D.late.length>5?'<button class="link" data-go="cours">Voir tous les retards →</button>':'')+'</div>':'';
-  h+=bLate?'<div class="cols">'+bLate+bRet+'</div>':bRet;
-  // statistiques
-  chartD=series(rev,per,off);const ev=evo(chartD.tot,chartD.prev),fb=chartD.pts.reduce((a,p)=>a+(p.fut?p.v:(p.f||0)),0);chartAnim=true;
-  const obj=+regl.objectifMensuel||0,pct=obj?Math.min(100,Math.round(M.tot/obj*100)):0,rest=Math.max(0,obj-M.tot),Rm=monthRange(0),jr=Rm.n-+t.slice(8);
-  const taux=D.act.length?Math.round(D.outN/D.act.length*100):0,C=2*Math.PI*24;
-  const cnt={};locs.forEach(l=>{if(l.statut==='annulee')return;(l.items||[]).forEach(i=>{cnt[i.nom]=(cnt[i.nom]||0)+1})});const top=Object.entries(cnt).sort((a,b)=>b[1]-a[1])[0];
-  h+='<div class="blk" id="stats"><div class="bh"><h2>'+IC.chart+'Évolution du chiffre d\'affaires</h2><div class="seg" role="group" aria-label="Période">'+[['s','7 jours'],['m','Mois'],['a','Année']].map(p=>'<button data-per="'+p[0]+'" aria-pressed="'+(per===p[0])+'">'+p[1]+'</button>').join('')+'</div></div>'+
-    '<div class="cg"><div><div class="big num">'+eur(chartD.tot)+'</div><div class="lab">'+esc(chartD.lab)+'</div>'+
-    (ev===null?'<div class="ev nu">—</div><div class="evl">Pas de CA sur la '+(per==='m'?'période':per==='s'?'période':'période')+' précédente</div>':'<div class="ev '+(ev>=0?'up':'dn')+'">'+(ev>=0?'+':'')+ev+' %</div><div class="evl">vs '+esc(chartD.pl)+' ('+eur(chartD.prev)+')</div>')+
-    (fb>0?'<div class="evl" style="margin-top:6px">+ <b>'+eur(fb)+'</b> déjà réservés sur la suite de la période</div>':'')+'<div class="pnav"><button data-off="-1" aria-label="Période précédente">‹</button><button data-off="1" aria-label="Période suivante">›</button>'+(off?'<button data-off="0" class="pt0">Aujourd\'hui</button>':'')+'</div></div>'+
-    '<div class="fig"><svg id="chart" role="img" aria-label="Courbe du chiffre d\'affaires"></svg></div></div>'+
-    '<div class="sub2">'+
-    '<div class="sb"><div class="sbh"><span>'+IC.target+'Objectif de '+esc(MOIS[Rm.m])+'</span>'+(obj&&!objEdit?'<button class="link sm" data-obj="1">Modifier</button>':'')+'</div>'+
-      (objEdit||!obj?'<form id="fObj" class="objf"><label for="oVal">Objectif mensuel de CA (€)</label><div class="orow"><input id="oVal" type="number" min="1" step="1" inputmode="numeric" value="'+(obj||'')+'" placeholder="Ex. 3000"><button class="b p" type="submit">Enregistrer</button>'+(obj?'<button class="b" type="button" data-obj="0">Annuler</button>':'')+'</div>'+(obj?'':'<p class="note" style="margin:6px 0 0">Aucun objectif défini pour l\'instant.</p>')+'</form>':
-      '<div class="ob"><b class="num">'+eur(M.tot)+'</b><span> sur '+eur(obj)+'</span><em class="'+(pct>=100?'up':'')+'">'+Math.round(M.tot/obj*100)+' %</em></div><div class="pg"><i style="width:'+pct+'%"></i></div><p class="note" style="margin:6px 0 0">'+(rest?'Reste <b>'+eur(rest)+'</b> à réaliser · '+jr+' jour'+s(jr)+' restant'+s(jr):'Objectif atteint ce mois-ci.')+'</p>')+'</div>'+
-    '<div class="sb"><div class="sbh"><span>'+IC.cube+'Taux d\'utilisation du parc</span><button class="link sm" data-go="parc">Parc →</button></div><div class="ut"><svg width="64" height="64" viewBox="0 0 64 64" aria-hidden="true" style="flex:none"><circle cx="32" cy="32" r="24" fill="none" style="stroke:var(--grid)" stroke-width="8"/><circle class="rg" cx="32" cy="32" r="24" fill="none" stroke="#fe6901" stroke-width="8" stroke-linecap="round" stroke-dasharray="'+(C*taux/100)+' '+C+'" transform="rotate(-90 32 32)"/><text x="32" y="37" text-anchor="middle" font-size="15" font-weight="700" font-family="Barlow" style="fill:var(--ink)">'+taux+'%</text></svg>'+
-      '<div class="lg"><span><i class="dot" style="background:var(--o)"></i><b>'+D.outN+'</b> en location</span><span><i class="dot" style="background:#6b6b72"></i><b>'+D.panne+'</b> en panne</span><span><i class="dot" style="background:var(--line2)"></i><b>'+D.dispo+'</b> disponible'+s(D.dispo)+'</span></div></div>'+
-      (top?'<p class="note" style="margin:8px 0 0">'+IC.trophy.replace('class="i"','class="i" style="width:16px;height:16px;vertical-align:-3px;color:var(--o)"')+' Le plus loué : <b>'+esc(top[0])+'</b> ('+top[1]+' location'+s(top[1])+')</p>':'')+'</div>'+
-    '</div><p class="note" style="margin:12px 0 0">CA = prix des locations à la date de départ + retenues sur caution à la date de retour. Cautions et locations annulées non comptées. Cautions détenues actuellement : <b>'+eur(cau)+'</b>.</p></div>';
-  // à faire + activité
-  const al=todoList(),ac=activities(),AI={plus:IC.plus,ext:IC.ext,pay:IC.pay,back:IC.back,x:IC.x,user:IC.user};
-  h+='<div class="cols"><div class="blk" id="todo"><div class="bh"><h2>'+IC.check+'À faire</h2>'+(al.length?'<span class="cnt">'+al.length+'</span>':'')+'</div>'+
-    (al.length?al.map(a=>'<button class="act" '+(a.open?'data-open="'+esc(a.open)+'"':'data-go="'+a.go+'"')+'><span class="ai">'+IC[a.ic]+'</span><span><strong>'+esc(a.t)+'</strong><small>'+esc(a.s)+'</small></span><em>'+a.e+'</em><span class="ch">'+IC.chev+'</span></button>').join(''):'<p class="note">Rien à faire pour l\'instant. Tout est en ordre.</p>')+'</div>';
-  h+='<div class="blk"><div class="bh"><h2>'+IC.hist+'Activité récente</h2></div>'+(ac.length?'<ol class="feed">'+ac.slice(0,actAll?30:7).map(e=>'<li><span class="fi '+e.c+'">'+AI[e.ic]+'</span><span><b>'+esc(e.t)+'</b><span>'+esc(e.d)+'</span></span><time>'+esc(whenTs(e.ts))+'</time></li>').join('')+'</ol>'+(ac.length>7?'<button class="link" data-actall>'+(actAll?'Voir moins':'Voir plus ('+Math.min(30,ac.length)+')')+'</button>':''):'<p class="note">Aucune opération pour l\'instant. Les sorties, retours, paiements, prolongations et annulations apparaîtront ici.</p>')+'</div></div>';
-  const fut=locs.filter(l=>l.statut==='en_cours'&&l.depart>t).sort((a,b)=>a.depart.localeCompare(b.depart)).slice(0,5);
-  if(fut.length)h+='<div class="blk"><div class="bh"><h2>'+IC.cal+'Réservations à venir</h2></div>'+fut.map(l=>row(l,IC.cal,0,esc(dayLab(l.depart))+(l.departHeure?'<br>'+esc(l.departHeure.replace(':','h')):''))).join('')+'</div>';
-  $('#v-accueil').innerHTML=h;
-  chartRO.disconnect();const sv=$('#chart');if(sv){chartRO.observe(sv);drawChart()}
+  if(pd.length)h+='<div class="blk dem" id="demandes"><div class="bh"><h2>'+IC.mail+'Demandes de location</h2><span class="cnt">'+pd.length+'</span></div>'+pd.map(r=>'<div class="dq"><div class="row"><strong>'+esc(r.item?.nom)+'</strong><span class="meta">'+esc(r.d===r.r?'Le '+fr(r.d):'Du '+fr(r.d)+' au '+fr(r.r))+'</span></div><div><b>'+esc(r.nom)+'</b> · <span class="sel">'+esc(r.tel)+'</span>'+(r.email?' · <span class="sel">'+esc(r.email)+'</span>':'')+'</div>'+(r.msg?'<div class="meta">« '+esc(r.msg)+' »</div>':'')+'<div class="btns"><button class="b p" data-demgo="'+esc(r.key)+'">Créer la sortie</button><button class="b" data-demok="'+esc(r.key)+'">Traitée</button></div></div>').join('')+'</div>';
+  if(D.tod.length)h+='<div class="blk" id="retours"><div class="bh"><h2>'+IC.back+'Retours prévus aujourd\'hui</h2></div>'+D.tod.map(l=>'<button class="act" data-open="'+esc(l.id)+'"><span class="ai">'+IC.clock+'</span><span><strong>'+esc(itemsTxt(l))+'</strong><small>'+esc(l.client?.nom||'')+(l.client?.tel?' · '+esc(l.client.tel):'')+'</small></span><em>'+(l.retourHeure?esc(l.retourHeure.replace(':','h')):'')+'</em><span class="ch">'+IC.chev+'</span></button>').join('')+'</div>';
+  h+='<div class="blk" id="stock"><div class="bh"><h2>'+IC.cube+'Matériel</h2>'+(stF?'<button class="link sm" data-stf="">Tout afficher</button>':'')+'</div><input id="stq" type="search" placeholder="Chercher un matériel…" value="'+esc(stQ)+'"><div id="stockL"></div></div>';
+  $('#v-accueil').innerHTML=h;stockList();
 }
 function vMenu(){
   $('#v-menu').innerHTML='<div class="blk"><div class="bh"><h2>Raccourcis</h2></div><button class="li" data-go="sortie"><span>Nouvelle sortie</span><span class="meta">›</span></button><button class="li" data-go="cours"><span>Locations en cours</span><span class="meta">›</span></button><button class="li" data-go="histo"><span>Historique des locations</span><span class="meta">›</span></button><button class="li" data-go="clients"><span>Fichier clients</span><span class="meta">›</span></button><button class="li" data-go="parc"><span>Parc matériel</span><span class="meta">›</span></button></div>'+
@@ -588,7 +581,7 @@ function vHisto(){
   const k=l=>l.statut==='annulee'?(l.annuleLe||'').slice(0,10):(l.retour?.date||'');
   const r=locs.filter(l=>l.statut==='rendu'||l.statut==='annulee').filter(l=>!q||cMatch(l.client||{},q)||norm((l.items||[]).map(i=>i.nom).join(' ')).includes(norm(q))).sort((a,b)=>k(b).localeCompare(k(a)));
   const rd=r.filter(l=>l.statut==='rendu'),ca=rd.reduce((s,l)=>s+dueOf(l),0),pd=rd.reduce((s,l)=>s+paidOf(l),0),na=r.length-rd.length;
-  $('#v-histo').innerHTML='<input class="search" id="q" placeholder="Rechercher un client ou un matériel" value="'+esc(q)+'"><p class="note">'+rd.length+' location(s) rendue(s) · CA <b class="num">'+eur(ca)+'</b> (locations + retenues) · paiements enregistrés <b class="num">'+eur(pd)+'</b>'+(na?' · '+na+' annulée(s)':'')+'</p>'+(r.length?r.map(l=>card(l,true)).join(''):'<div class="empty">Rien pour l\'instant.</div>');
+  $('#v-histo').innerHTML='<input class="search" id="q" placeholder="Rechercher un client ou un matériel" value="'+esc(q)+'"><p class="note">'+rd.length+' location(s) rendue(s)'+(na?' · '+na+' annulée(s)':'')+'</p>'+(r.length?r.map(l=>card(l,true)).join(''):'<div class="empty">Rien pour l\'instant.</div>');
 }
 
 /* ---------- signature ---------- */
@@ -691,7 +684,7 @@ function retCalc(src){
 function bon(l){
   return 'ARTOIS LOC · BON DE LOCATION\nClient : '+(l.client?.nom||'')+' · '+(l.client?.tel||'')+'\nDépart : '+frH(l.depart,l.departHeure)+'\nRetour au plus tard : '+frH(l.retourPrevu,l.retourHeure)+'\nMatériel :\n'+(l.items||[]).map(i=>'- '+i.nom+' (retour attendu : '+(i.etatAttendu||ETAT_DEF)+')').join('\n')+'\nPrix : '+eur(l.total)+'\nCaution : '+eur(l.caution)+' ('+l.cautionMode+')'+(l.etatDepart?'\nÉtat au départ : '+l.etatDepart:'')+(l.retour?'\nRendu le '+frH(l.retour.date,l.retour.heure)+' · retenues '+eur(l.retour.retenues)+' · caution rendue '+eur(l.retour.cautionRendue):'');
 }
-const TITLES={accueil:'Tableau de bord',cours:'Locations en cours',sortie:'Nouvelle sortie',parc:'Parc matériel',clients:'Clients',histo:'Historique',menu:'Menu'},NAVOF={sortie:'cours',histo:'menu'};
+const TITLES={accueil:'Mon stock',cours:'Locations en cours',sortie:'Nouvelle sortie',parc:'Parc matériel',clients:'Clients',histo:'Historique',menu:'Menu'},NAVOF={sortie:'cours',histo:'menu'};
 function go(v){view=v;document.body.dataset.view=v;const nv=NAVOF[v]||v;document.querySelectorAll('nav.bottom button').forEach(b=>b.setAttribute('aria-selected',b.dataset.v===nv));document.querySelectorAll('.sidenav button').forEach(b=>b.setAttribute('aria-selected',b.dataset.v===(v==='sortie'?'cours':v)));document.querySelectorAll('main section').forEach(s=>s.hidden=s.id!=='v-'+v);$('#vt').textContent=TITLES[v]||'';const sec=$('#v-'+v);sec.classList.add('fx');setTimeout(()=>sec.classList.remove('fx'),700);render();scrollTo(0,0)}
 function openLoc(id){const l=locs.find(x=>x.id===id);if(!l)return;openD.add(id);go(l.statut==='en_cours'?'cours':'histo');setTimeout(()=>document.querySelector('details[data-id="'+id+'"]')?.scrollIntoView({behavior:'smooth',block:'center'}),60)}
 document.querySelectorAll('nav.bottom,.sidenav').forEach(n=>n.onclick=e=>{const b=e.target.closest('button');if(b)go(b.dataset.v)});
@@ -706,6 +699,7 @@ document.addEventListener('input',e=>{
   if(e.target.closest('#fRet'))retCalc(e.target);
   if(e.target.closest('#fPro')){const f=$('#fPro'),l=locs.find(x=>x.id===f.dataset.id);if(l){const c=proCalc(l,$('#pDate').value,$('#pH').value);$('#pSum').textContent=eur(c.tot)+' · '+c.n+' j';$('#pInfo').textContent=eur(c.pj)+'/j · +'+eur(c.tot-(+l.total||0))+' par rapport au prix actuel'}}
   if(e.target.id==='cFind'){const q=norm(e.target.value),qd=e.target.value.replace(/\D/g,'');const r=q.length<1?[]:clients.filter(c=>!c.archive&&cMatch(c,e.target.value)).slice(0,6);$('#cRes').innerHTML=r.map(c=>'<button type="button" class="li" data-pick="'+esc(c.id)+'"><span>'+esc([c.prenom,c.nom].filter(Boolean).join(' '))+'<small>'+esc([c.tel,c.email].filter(Boolean).join(' · '))+'</small></span><span class="pill">'+esc(c.num)+'</span></button>').join('')+(q&&!r.length?'<p class="note">Aucun client trouvé : remplis la fiche ci-dessous, il sera créé.</p>':'');if(!e.target.value){selClient=null;$('#cInfo').textContent='Nouveau client : une fiche avec un numéro sera créée.'}}
+  if(e.target.id==='stq'){stQ=e.target.value;stockList();return}
   if(e.target.id==='catq'){catQ=e.target.value;catList();return}
   if(e.target.id==='cq'){cq=e.target.value.toLowerCase();vClients();const i=$('#cq');i.focus();i.setSelectionRange(i.value.length,i.value.length)}
   if(e.target.id==='q'){q=e.target.value.toLowerCase();vHisto();const i=$('#q');i.focus();i.setSelectionRange(i.value.length,i.value.length)}
@@ -726,6 +720,8 @@ document.addEventListener('click',async e=>{
   if(t.id==='cmPrev'){setCM(true,true);return}
   if(t.id==='cmBack'){setCM(false);return}
   if(t.id==='cmCopy'){try{await navigator.clipboard.writeText(CM_URL);t.textContent='Lien copié ✓'}catch(_){t.textContent='Copie refusée'}return}
+  if(t.dataset.stf!==undefined){stF=stF===t.dataset.stf?'':t.dataset.stf;vAccueil();$('#stock')?.scrollIntoView({behavior:'smooth',block:'start'});return}
+  if(t.dataset.outp){prefill={itemId:t.dataset.outp};selClient=null;go('sortie');return}
   if(t.dataset.demok){const{id:_i,...rg}=regl,dt=[...(regl.demTraitees||[]),t.dataset.demok];regl={...regl,demTraitees:dt};await save('reglages','general',{...rg,demTraitees:dt});render();return}
   if(t.dataset.demgo){const r=pendDem().find(x=>x.key===t.dataset.demgo);if(r){prefill={key:r.key,nom:r.nom,tel:r.tel,email:r.email,itemId:r.item?.id,d:r.d,r:r.r};selClient=null;go('sortie')}return}
   if(t.dataset.rq){catReq=t.dataset.rq;catList();document.getElementById('rq-'+t.dataset.rq)?.scrollIntoView({behavior:'smooth',block:'center'});return}
