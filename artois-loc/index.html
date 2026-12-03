@@ -537,7 +537,15 @@ const busyTxt=l=>l.resa?'réservé en ligne du '+fr(l.depart).slice(0,5)+' au '+
 function status(l){const t=today();if(l.retourPrevu<t)return'late';if(l.retourPrevu===t)return(l.retourHeure&&nowH()>l.retourHeure)?'late':'today';return''}
 
 /* ---------- vues ---------- */
-function refresh(){if(busy)return;if(!dirty&&!retourId)render()}
+/* Mise à jour unique des données demandée le 03/12/2026 (faite depuis la gestion, une seule fois). */
+let migOn=false;async function migr(){const K='2026-12-03-parc';if(migOn||cmode||!db||!['parc','reglages'].every(c=>got.has(c))||(regl.migr||[]).includes(K))return;migOn=true;
+  try{const by=id=>parc.find(p=>p.id===id),fd=re=>parc.find(p=>re.test(norm(p.nom||'')));
+    const k=by('karcher-pro')||fd(/karcher/);if(k&&/k.rcher/i.test(k.nom))await patch('parc',k.id,{nom:'Nettoyeur haute pression'});
+    const ig=by('porte-ski-igloo')||fd(/igloo/);if(ig)await patch('parc',ig.id,{prixJour:8,prixWE:20,prixSem:30});
+    for(const [id,nom,re] of [['perceuse-worx','Perceuse à percussion WORX',/perceuse.*worx/],['visseuse-worx','Visseuse à chocs WORX',/visseuse.*worx/],['cloueur-worx','Cloueur de finition WORX',/cloueur/]])
+      if(!by(id)&&!fd(re))await save('parc',id,{nom,cat:'Outillage',valeur:0,prixJour:0,caution:0,etat:'Disponible',etatAttendu:''});
+    const{id:_i,...rg}=regl,mg=[...(regl.migr||[]),K];regl={...regl,migr:mg};await save('reglages','general',{...rg,migr:mg})}catch(_){}migOn=false}
+function refresh(){migr();if(busy)return;if(!dirty&&!retourId)render()}
 function render(){dirty=false;if(cmode){vCat();return}bell();({accueil:vAccueil,cours:vCours,sortie:vSortie,parc:vParc,clients:vClients,histo:vHisto,menu:vMenu})[view]()}
 function kv(rows){return '<dl class="kv">'+rows.filter(r=>r[1]!==''&&r[1]!=null).map(r=>'<dt>'+r[0]+'</dt><dd>'+r[1]+'</dd>').join('')+'</dl>'}
 function dossier(l){
