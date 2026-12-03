@@ -540,8 +540,8 @@ function status(l){const t=today();if(l.retourPrevu<t)return'late';if(l.retourPr
 /* Mise à jour unique des données demandée le 03/12/2026 (faite depuis la gestion, une seule fois). */
 let migOn=false;async function migr(){const K='2026-12-03-scies';if(migOn||cmode||!db||!['parc','reglages'].every(c=>got.has(c))||(regl.migr||[]).includes(K))return;migOn=true;
   try{const by=id=>parc.find(p=>p.id===id),fd=re=>parc.find(p=>re.test(norm(p.nom||'')));
-    for(const [id,nom,re] of [['scie-onglet-evolution','Scie à onglet radiale Evolution',/onglet/],['scie-sauteuse-makita','Scie sauteuse Makita',/sauteuse/]])
-      if(!by(id)&&!fd(re))await save('parc',id,{nom,cat:'Outillage',valeur:0,prixJour:0,caution:0,etat:'Disponible',etatAttendu:''});
+    for(const [id,nom,re,pj,ca] of [['scie-onglet-evolution','Scie à onglet radiale Evolution',/onglet/,25,400],['scie-sauteuse-makita','Scie sauteuse Makita',/sauteuse/,15,250]])
+      if(!by(id)&&!fd(re))await save('parc',id,{nom,cat:'Outillage',valeur:0,prixJour:pj,caution:ca,etat:'Disponible',etatAttendu:''});
     const{id:_i,...rg}=regl,mg=[...(regl.migr||[]),K];regl={...regl,migr:mg};await save('reglages','general',{...rg,migr:mg})}catch(_){}migOn=false}
 function refresh(){migr();if(busy)return;if(!dirty&&!retourId)render()}
 function render(){dirty=false;if(cmode){vCat();return}bell();({accueil:vAccueil,cours:vCours,sortie:vSortie,parc:vParc,clients:vClients,histo:vHisto,menu:vMenu})[view]()}
