@@ -235,7 +235,10 @@ async function upload(files,raw){
 const img=id=>'<img src="/_blob/'+encodeURIComponent(id)+'" alt="">';
 
 /* ---------- calculs ---------- */
-const sortedIds=()=>new Set(locs.filter(l=>l.statut==='en_cours').flatMap(l=>(l.items||[]).map(i=>i.id)));
+const sortedIds=()=>{const t=today();return new Set(locs.filter(l=>l.statut==='en_cours'&&l.depart<=t).flatMap(l=>(l.items||[]).map(i=>i.id)))};
+function nextResa(){const t=today(),m=new Map();locs.filter(l=>l.statut==='en_cours'&&l.depart>t).sort((a,b)=>a.depart.localeCompare(b.depart)).forEach(l=>(l.items||[]).forEach(i=>{if(!m.has(i.id))m.set(i.id,l)}));return m}
+function busyOn(dep,hd,ret,hr){const a=mins(dep,hd),b=mins(ret,hr),m=new Map();locs.forEach(l=>{if(l.statut!=='en_cours')return;const s=mins(l.depart,l.departHeure),e0=mins(l.retourPrevu,l.retourHeure||'23:59'),e=l.depart<=today()?Infinity:e0;if(s<b&&a<e)(l.items||[]).forEach(i=>{if(!m.has(i.id))m.set(i.id,l)})});return m}
+const busyTxt=l=>l.depart>today()?'réservé du '+fr(l.depart).slice(0,5)+' au '+fr(l.retourPrevu).slice(0,5):'déjà sorti';
 function status(l){const t=today();if(l.retourPrevu<t)return'late';if(l.retourPrevu===t)return(l.retourHeure&&nowH()>l.retourHeure)?'late':'today';return''}
 
 /* ---------- vues ---------- */
@@ -262,7 +265,7 @@ function dossier(l){
 function card(l,full){
   const st=status(l),done=l.statut==='rendu';
   const lateTxt=l.retourPrevu<today()?'En retard de '+days(l.retourPrevu,today())+' j':'En retard';
-  const pill=done?'<span class="pill ok">Rendu le '+esc(frH(l.retour?.date,l.retour?.heure))+'</span>':st==='late'?'<span class="pill late">'+lateTxt+'</span>':st==='today'?'<span class="pill today">Retour aujourd\'hui'+(l.retourHeure?' avant '+esc(l.retourHeure.replace(':','h')):'')+'</span>':'<span class="pill">Retour le '+esc(fr(l.retourPrevu))+'</span>';
+  const pill=!done&&l.depart>today()?'<span class="pill today">Réservé · départ le '+esc(frH(l.depart,l.departHeure))+'</span>':done?'<span class="pill ok">Rendu le '+esc(frH(l.retour?.date,l.retour?.heure))+'</span>':st==='late'?'<span class="pill late">'+lateTxt+'</span>':st==='today'?'<span class="pill today">Retour aujourd\'hui'+(l.retourHeure?' avant '+esc(l.retourHeure.replace(':','h')):'')+'</span>':'<span class="pill">Retour le '+esc(fr(l.retourPrevu))+'</span>';
   let h='<article class="tag '+(done?'done':st)+'"><div class="row"><h3>'+esc(l.client?.nom)+'</h3>'+pill+'</div>'+
   '<div class="meta">'+esc([l.client?.num,l.client?.tel,l.client?.email].filter(Boolean).join(' · '))+'</div>'+
   '<div class="meta">Départ '+esc(frH(l.depart,l.departHeure))+' · retour '+esc(frH(l.retourPrevu,l.retourHeure))+'</div>'+
@@ -314,7 +317,7 @@ function vSortie(){
   '<label for="cMail">E-mail (pour le bon et le rappel)</label><input id="cMail" type="email" inputmode="email" autocomplete="off" value="'+esc(sc.email)+'">'+
   '<label for="cAdr">Adresse ou lieu de livraison</label><input id="cAdr" value="'+esc(sc.adresse)+'">'+
   '<label>Pièces vérifiées (plusieurs choix possibles)</label>'+PIECES.map(v=>'<label class="pick"><input type="checkbox" name="cId" value="'+v+'"'+(String(sc.piece||'').split(', ').includes(v)?' checked':'')+'><span>'+v+'</span></label>').join('')+'</fieldset>'+
-  '<fieldset><legend>Matériel</legend>'+(dispo.length?dispo.map(p=>{const busy=out.has(p.id);return '<label class="pick"><input type="checkbox" name="it" value="'+esc(p.id)+'" '+(busy?'disabled':'')+'><span>'+esc(p.nom)+(busy?' <span class="pill">déjà sorti</span>':'')+'</span><span class="num meta">'+eur(p.prixJour)+'/j</span></label>'}).join(''):'<p class="note">Ajoute d\'abord ton matériel dans l\'onglet Parc.</p>')+'</fieldset>'+
+  '<fieldset><legend>Matériel</legend>'+(dispo.length?dispo.map(p=>'<label class="pick"><input type="checkbox" name="it" value="'+esc(p.id)+'"><span>'+esc(p.nom)+' <span class="pill" data-bz="'+esc(p.id)+'" hidden></span></span><span class="num meta">'+eur(p.prixJour)+'/j</span></label>').join(''):'<p class="note">Ajoute d\'abord ton matériel dans l\'onglet Parc.</p>')+'</fieldset>'+
   '<fieldset><legend>Dates et caution</legend><div class="g2"><div><label for="dDep">Départ</label><input id="dDep" type="date" value="'+today()+'"></div><div><label for="hDep">Heure de départ</label><input id="hDep" type="time" value="'+nowH()+'"></div></div>'+
   '<div class="g2"><div><label for="dRet">Retour prévu</label><input id="dRet" type="date" min="'+today()+'" value="'+today()+'"></div><div><label for="hRet">Heure limite de retour</label><input id="hRet" type="time" value="18:00"></div></div>'+
   '<div class="g2"><div><label for="nbJ">Nombre de jours</label><input id="nbJ" type="number" min="1" step="1" inputmode="numeric" value="1"></div><div><label for="sPj">Prix par jour</label><input id="sPj" type="number" min="0" inputmode="decimal" value="0"></div></div>'+
@@ -329,14 +332,14 @@ function vSortie(){
   setupSig();recalc({id:'init'});
 }
 function vParc(){
-  const out=sortedIds(),e=parc.find(p=>p.id===editId)||{};
+  const out=sortedIds(),rz=nextResa(),e=parc.find(p=>p.id===editId)||{};
   const list=[...parc].sort((a,b)=>(a.cat||'').localeCompare(b.cat||'')||a.nom.localeCompare(b.nom));
   $('#v-parc').innerHTML='<form id="fParc"><fieldset><legend>'+(editId?'Modifier':'Ajouter du matériel')+'</legend>'+
   '<div class="g2 s"><div><label for="pNom">Désignation</label><input id="pNom" required value="'+esc(e.nom)+'"></div><div><label for="pCat">Catégorie</label><input id="pCat" list="cats" value="'+esc(e.cat)+'"><datalist id="cats"><option>Outillage</option><option>Jardin</option><option>Nettoyage</option><option>Remorques</option><option>Gonflables</option><option>Événementiel</option><option>Climatisation</option><option>Maison</option><option>Tireuse à bière</option><option>Loisirs</option></datalist></div></div>'+
   '<div class="g4"><div><label for="pVal">Valeur</label><input id="pVal" type="number" min="0" inputmode="decimal" value="'+esc(e.valeur)+'"></div><div><label for="pPj">Prix / jour</label><input id="pPj" type="number" min="0" inputmode="decimal" value="'+esc(e.prixJour)+'"></div><div><label for="pCau">Caution</label><input id="pCau" type="number" min="0" inputmode="decimal" value="'+esc(e.caution)+'"></div><div><label for="pEt">État</label><select id="pEt">'+['Disponible','En panne'].map(o=>'<option'+(e.etat===o?' selected':'')+'>'+o+'</option>').join('')+'</select></div></div>'+
   '<label for="pAtt">État attendu au retour</label><textarea id="pAtt" placeholder="'+ETAT_DEF+'. Ex. : nettoyé, lame propre, plein d\'essence fait">'+esc(e.etatAttendu)+'</textarea>'+
   '<div class="btns"><button class="b p" type="submit">'+(editId?'Enregistrer':'Ajouter')+'</button>'+(editId?'<button class="b" type="button" data-cancelp>Annuler</button><button class="b" type="button" data-delp="'+esc(editId)+'">Supprimer</button>':'')+'</div></fieldset></form>'+
-  (list.length?list.map(p=>'<article class="tag '+(out.has(p.id)?'':'done')+'"><div class="row"><h3>'+esc(p.nom)+'</h3><span class="pill '+(out.has(p.id)?'today':p.etat==='En panne'?'late':'ok')+'">'+(out.has(p.id)?'Sorti':esc(p.etat||'Disponible'))+'</span></div><div class="row meta"><span>'+esc(p.cat||'Sans catégorie')+'</span><span class="num">'+(p.prixJour?eur(p.prixJour)+'/j':'prix à compléter')+' · caution '+(p.caution?eur(p.caution):'à compléter')+' · valeur '+(p.valeur?eur(p.valeur):'?')+'</span></div><div class="meta">Retour attendu : '+esc(p.etatAttendu||ETAT_DEF)+'</div><div class="btns"><button class="b" data-editp="'+esc(p.id)+'">Modifier</button></div></article>').join(''):'<div class="empty">Ton parc est vide.</div>');
+  (list.length?list.map(p=>'<article class="tag '+(out.has(p.id)?'':'done')+'"><div class="row"><h3>'+esc(p.nom)+'</h3><span class="pill '+(out.has(p.id)?'today':p.etat==='En panne'?'late':'ok')+'">'+(out.has(p.id)?'Sorti':esc(p.etat||'Disponible'))+'</span></div><div class="row meta"><span>'+esc(p.cat||'Sans catégorie')+'</span><span class="num">'+(p.prixJour?eur(p.prixJour)+'/j':'prix à compléter')+' · caution '+(p.caution?eur(p.caution):'à compléter')+' · valeur '+(p.valeur?eur(p.valeur):'?')+'</span></div>'+(rz.has(p.id)?'<div class="meta" style="color:var(--o)">Réservé du '+esc(fr(rz.get(p.id).depart))+' au '+esc(fr(rz.get(p.id).retourPrevu))+' · '+esc(rz.get(p.id).client?.nom)+'</div>':'')+'<div class="meta">Retour attendu : '+esc(p.etatAttendu||ETAT_DEF)+'</div><div class="btns"><button class="b" data-editp="'+esc(p.id)+'">Modifier</button></div></article>').join(''):'<div class="empty">Ton parc est vide.</div>');
 }
 
 /* ---------- tableau de bord ---------- */
@@ -388,7 +391,7 @@ function alertsList(){
 }
 function bell(){const n=alertsList().length;$('#bellN').textContent=n?String(n):''}
 function vAccueil(){
-  const t=today(),mo=t.slice(0,7),out=sortedIds(),cours=locs.filter(l=>l.statut==='en_cours');
+  const t=today(),mo=t.slice(0,7),out=sortedIds(),cours=locs.filter(l=>l.statut==='en_cours'&&l.depart<=t);
   const act=parc.filter(p=>!p.archive),outN=act.filter(p=>out.has(p.id)).length,panne=act.filter(p=>!out.has(p.id)&&p.etat==='En panne').length,dispo=act.length-outN-panne;
   const rev=revenus(),caM=rev.filter(r=>(r.date||'').startsWith(mo)).reduce((a,r)=>a+r.m,0),PM=monthRange(-1),caPM=sumR(rev,PM.a,PM.b);
   const caJ=sumR(rev,t,t),cau=cours.reduce((a,l)=>a+(+l.caution||0),0),taux=act.length?Math.round(outN/act.length*100):0;
@@ -537,6 +540,7 @@ function recalc(src){
   if(id==='items'){$('#sPj').value=sel.reduce((s,p)=>s+(+p.prixJour||0),0);$('#sCau').value=sel.reduce((s,p)=>s+(+p.caution||0),0)}
   if(id==='sTot')$('#sPj').value=Math.round((+$('#sTot').value||0)/n*100)/100;
   else $('#sTot').value=Math.round((+$('#sPj').value||0)*n*100)/100;
+  const bz=busyOn(dep,hd,$('#dRet').value,hr);f.querySelectorAll('input[name=it]').forEach(i=>{const l=bz.get(i.value),pl=f.querySelector('[data-bz="'+CSS.escape(i.value)+'"]');i.disabled=!!l;if(l&&i.checked){i.checked=false}if(pl){pl.hidden=!l;pl.textContent=l?busyTxt(l):''}});
   $('#sSum').textContent=eur($('#sTot').value)+' · '+n+' j · retour le '+frH($('#dRet').value,hr);
 }
 function showPend(k){const pv=document.getElementById(k+'-pv');if(!pv)return;pv.innerHTML=pend[k].map((f,i)=>'<span style="position:relative;display:inline-block"><img src="'+URL.createObjectURL(f)+'" alt=""><button type="button" class="b" data-rmph="'+k+':'+i+'" aria-label="Retirer la photo" style="position:absolute;top:-8px;right:-8px;min-height:28px;height:28px;width:28px;padding:0;border-radius:99px">×</button></span>').join('')+(pend[k].length?'<span class="meta">'+pend[k].length+' photo(s) prête(s). Touche « Choisir » pour en ajouter.</span>':'')}
@@ -603,6 +607,7 @@ document.addEventListener('submit',async e=>{
     if(f.id==='fSortie'){
       const ids=[...f.querySelectorAll('input[name=it]:checked')].map(i=>i.value);
       if(!ids.length){busy=false;btn.disabled=false;btn.textContent='Choisis au moins un matériel';return}
+      {const bz=busyOn($('#dDep').value,$('#hDep').value,$('#dRet').value,$('#hRet').value);if(ids.some(i=>bz.has(i))){busy=false;btn.disabled=false;btn.textContent='Matériel déjà pris sur ces dates';recalc();return}}
       const wantMail=$('#sSend').checked;
       if(mins($('#dRet').value,$('#hRet').value)<=mins($('#dDep').value,$('#hDep').value)){busy=false;btn.disabled=false;btn.textContent='Le retour doit être après le départ';return}
       const photos=await upload(pend.sPh),sb=await sigBlob(),sig=sb?(await upload([sb],true))[0]||null:null;
