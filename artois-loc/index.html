@@ -759,7 +759,7 @@ document.addEventListener('submit',async e=>{
     btn.disabled=true;btn.textContent='Envoi…';
     try{const ref=db.collection('demandes').doc(uid);let old=[];try{const g=await ref.get();const dd=g&&(typeof g.data==='function'?g.data():g);old=(dd&&dd.reqs)||[]}catch(_){}
       await ref.set({reqs:[...old.slice(-19),{id:newId(),le:new Date().toISOString(),item:{id,nom:it?.nom||''},d:a,r:b,nom:nom.slice(0,80),tel:tel.slice(0,30),email:v('re').slice(0,100),msg:v('rm').slice(0,500)}]});
-      sentReq[id]=tel;catList()}catch(err){btn.disabled=false;btn.textContent='Envoyer la demande';document.getElementById('rx-'+id).textContent='Envoi impossible ('+(err?.code||'erreur')+'). Écrivez-nous à '+CONTACT+'.'}
+      sentReq[id]=tel;catList()}catch(err){canW=false;catList()}
     return}
   e.preventDefault();if(busy)return;busy=true;const f=e.target,btn=f.querySelector('[type=submit]');btn.disabled=true;btn.textContent='Enregistrement…';
   try{
@@ -816,7 +816,7 @@ document.addEventListener('submit',async e=>{
 
 /* ---------- espace client (catalogue public) ---------- */
 const CM_URL='https://claude.ai/artifact/JmMXYiTnwtHjj2NuDK7m3g#espace-client',CONTACT='artoislocation@gmail.com';
-let catReq=null,uid=null,dems=[],prefill=null,sentReq={},cmode=false,admPrev=false,catDoc=null,catQ='',catCat='',catOnly=false,catA='',catB='',pubT=0;const got=new Set();
+let catReq=null,uid=null,canW=null,dems=[],prefill=null,sentReq={},cmode=false,admPrev=false,catDoc=null,catQ='',catCat='',catOnly=false,catA='',catB='',pubT=0;const got=new Set();
 /* Seules ces infos sortent vers le catalogue public : pas de client, pas de valeur d'achat, pas de chiffre d'affaires. */
 function catItems(){return parc.filter(p=>!p.archive).sort((a,b)=>(a.cat||'').localeCompare(b.cat||'')||a.nom.localeCompare(b.nom)).map(p=>({id:p.id,nom:p.nom||'',cat:p.cat||'',prixJour:+p.prixJour||0,caution:+p.caution||0,etat:p.etat||'Disponible',busy:locs.filter(l=>l.statut==='en_cours'&&(l.items||[]).some(i=>i.id===p.id)).map(l=>({d:l.depart,dh:l.departHeure||'',r:l.retourPrevu,rh:l.retourHeure||''})).sort((a,b)=>a.d.localeCompare(b.d))}))}
 function schedPub(){clearTimeout(pubT);pubT=setTimeout(pubCat,1200)}
@@ -837,7 +837,7 @@ function catList(){
   const nOk=all.filter(i=>i.st.k==='ok').length,per=a===b?'le '+fr(a):'du '+fr(a)+' au '+fr(b);
   const body=i=>'Bonjour,\n\nJe souhaite louer : '+i.nom+'\nPériode : '+per+'\n\nNom :\nTéléphone :\n\nMerci.',mail=i=>'mailto:'+CONTACT+'?subject='+encodeURIComponent('Demande de location : '+i.nom+' ('+per+')')+'&body='+encodeURIComponent(body(i));
   const reqF=i=>sentReq[i.id]?'<div class="creq ok"><p><b>Demande envoyée ✓</b></p><p>Nous vous recontactons au '+esc(sentReq[i.id])+' pour confirmer la disponibilité et le prix.</p></div>':'<form class="creq" data-rqf="'+esc(i.id)+'"><p>Votre demande pour <b>'+esc(per)+'</b> :</p><label for="rn-'+esc(i.id)+'">Nom et prénom</label><input id="rn-'+esc(i.id)+'" required maxlength="80" autocomplete="name"><label for="rt-'+esc(i.id)+'">Téléphone</label><input id="rt-'+esc(i.id)+'" type="tel" inputmode="tel" required maxlength="30" autocomplete="tel"><label for="re-'+esc(i.id)+'">E-mail (facultatif)</label><input id="re-'+esc(i.id)+'" type="email" maxlength="100" autocomplete="email"><label for="rm-'+esc(i.id)+'">Message (facultatif)</label><textarea id="rm-'+esc(i.id)+'" maxlength="500" rows="3" placeholder="Livraison, horaires, questions…"></textarea><div class="btns"><button class="b p" type="submit">Envoyer la demande</button></div><p class="msg err" id="rx-'+esc(i.id)+'"></p></form>';
-  const req=i=>db&&uid?reqF(i):'<div class="creq"><p><b>1.</b> Copiez ce message et complétez votre nom et téléphone :</p><textarea id="rq-'+esc(i.id)+'" rows="7">'+esc(body(i))+'</textarea><div class="btns"><button type="button" class="b p" data-rqcopy="'+esc(i.id)+'">Copier le message</button></div><p><b>2.</b> Envoyez-le par e-mail à <b class="sel">'+CONTACT+'</b></p><p class="note"><a href="'+esc(mail(i))+'" target="_blank" rel="noopener">Ouvrir ma messagerie</a> (si votre appareil le permet)</p></div>';
+  const req=i=>db&&uid&&canW!==false?reqF(i):'<div class="creq"><p><b>1.</b> Copiez ce message et complétez votre nom et téléphone :</p><textarea id="rq-'+esc(i.id)+'" rows="7">'+esc(body(i))+'</textarea><div class="btns"><button type="button" class="b p" data-rqcopy="'+esc(i.id)+'">Copier le message</button></div><p><b>2.</b> Envoyez-le par e-mail à <b class="sel">'+CONTACT+'</b></p><p class="note"><a href="'+esc(mail(i))+'" target="_blank" rel="noopener">Ouvrir ma messagerie</a> (si votre appareil le permet)</p></div>';
   L.innerHTML='<p class="note catsum"><b>'+nOk+'</b> matériel'+(nOk>1?'s':'')+' disponible'+(nOk>1?'s':'')+' sur '+all.length+' '+esc(per)+'</p>'+
   (list.length?'<div class="cgrid">'+list.map(i=>'<article class="ci '+i.st.k+'"><div class="row"><h3>'+esc(i.nom)+'</h3><span class="pill '+(i.st.k==='ok'?'ok':i.st.k==='no'?'late':'today')+'">'+esc(i.st.txt)+'</span></div>'+
     '<div class="meta">'+esc(i.cat||'Divers')+(i.st.sub?' · '+esc(i.st.sub):'')+'</div>'+
@@ -866,7 +866,7 @@ render();setTimeout(()=>$('#v-accueil').classList.remove('fx'),900);
   try{assets=await claude.use('assets')}catch(_){assets=null}
   try{mcp=await claude.use('mcp')}catch(_){mcp=null}
   try{db=await claude.use('db')}catch(_){db=null}
-  try{const u=await claude.use('user');uid=u?await u.id():null}catch(_){uid=null}
+  try{const u=await claude.use('user');uid=u?await u.id():null;if(u){try{canW=await u.can('data.write')}catch(_){canW=null}}}catch(_){uid=null}
   if(!db){clearTimeout(timer);if(!cmode)$('#banner').innerHTML='<div class="banner">Mode démo : connecte-toi à Claude pour enregistrer les locations.</div>';render();return}
   const on=(col,set)=>db.collection(col).onSnapshot(s=>{clearTimeout(timer);if(!s.metadata.fromCache)$('#banner').innerHTML='';set(s.docs.map(d=>({id:d.id,...d.data()})));got.add(col);autoCM();if(!cmode&&col!=='public'&&col!=='demandes')schedPub();if(col==='public')schedPub();refresh()},er=>{clearTimeout(timer);if(col!=='public'){if(col!=='demandes')got.add(col);autoCM();return}$('#banner').innerHTML='<div class="banner">Connexion aux données perdue ('+esc(er.code)+'). Recharge la page plus tard.</div>'});
   on('public',v=>catDoc=v.find(x=>x.id==='catalogue')||null);
