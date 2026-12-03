@@ -239,6 +239,8 @@ html[data-mode=light] .ci{box-shadow:0 1px 2px rgba(0,0,0,.05),0 8px 24px rgba(0
 a.b.p.ca{background:var(--o);color:#fff;box-shadow:0 4px 16px rgba(254,105,1,.3)}
 .ca.dis{background:var(--chip);color:var(--mute);cursor:default;border:0}
 .catc h2{font-size:24px;font-style:italic;margin-bottom:6px}.catc p{margin:6px 0}
+.creq{border-top:1px solid var(--line);padding-top:10px;margin-top:4px}.creq p{margin:6px 0;font-size:15px}.creq textarea{font-size:15px}.creq .sel{user-select:all;overflow-wrap:anywhere}
+button.ca{width:100%;border:0;cursor:pointer}
 </style>
 </head>
 <body data-view="accueil">
@@ -718,6 +720,8 @@ document.addEventListener('click',async e=>{
   if(t.id==='cmPrev'){setCM(true,true);return}
   if(t.id==='cmBack'){setCM(false);return}
   if(t.id==='cmCopy'){try{await navigator.clipboard.writeText(CM_URL);t.textContent='Lien copié ✓'}catch(_){t.textContent='Copie refusée'}return}
+  if(t.dataset.rq){catReq=t.dataset.rq;catList();document.getElementById('rq-'+t.dataset.rq)?.scrollIntoView({behavior:'smooth',block:'center'});return}
+  if(t.dataset.rqcopy){const ta=document.getElementById('rq-'+t.dataset.rqcopy);try{await navigator.clipboard.writeText(ta.value);t.textContent='Message copié ✓'}catch(_){ta.focus();ta.select();t.textContent='Sélectionné : copiez-le'}return}
   if(t.dataset.cat!==undefined){catCat=t.dataset.cat;document.querySelectorAll('[data-cat]').forEach(x=>x.setAttribute('aria-pressed',x.dataset.cat===catCat));catList();return}
   if(t.dataset.scroll){document.getElementById(t.dataset.scroll)?.scrollIntoView({behavior:'smooth',block:'start'});return}
   if(t.hasAttribute('data-actall')){actAll=!actAll;vAccueil();return}
@@ -796,7 +800,7 @@ document.addEventListener('submit',async e=>{
 
 /* ---------- espace client (catalogue public) ---------- */
 const CM_URL='https://claude.ai/artifact/JmMXYiTnwtHjj2NuDK7m3g#espace-client',CONTACT='artoislocation@gmail.com';
-let cmode=false,admPrev=false,catDoc=null,catQ='',catCat='',catOnly=false,catA='',catB='',pubT=0;const got=new Set();
+let catReq=null,cmode=false,admPrev=false,catDoc=null,catQ='',catCat='',catOnly=false,catA='',catB='',pubT=0;const got=new Set();
 /* Seules ces infos sortent vers le catalogue public : pas de client, pas de valeur d'achat, pas de chiffre d'affaires. */
 function catItems(){return parc.filter(p=>!p.archive).sort((a,b)=>(a.cat||'').localeCompare(b.cat||'')||a.nom.localeCompare(b.nom)).map(p=>({id:p.id,nom:p.nom||'',cat:p.cat||'',prixJour:+p.prixJour||0,caution:+p.caution||0,etat:p.etat||'Disponible',busy:locs.filter(l=>l.statut==='en_cours'&&(l.items||[]).some(i=>i.id===p.id)).map(l=>({d:l.depart,dh:l.departHeure||'',r:l.retourPrevu,rh:l.retourHeure||''})).sort((a,b)=>a.d.localeCompare(b.d))}))}
 function schedPub(){clearTimeout(pubT);pubT=setTimeout(pubCat,1200)}
@@ -815,13 +819,14 @@ function catList(){
   const L=$('#catList');if(!L||!catDoc)return;const[a,b]=catPer(),items=catDoc.items||[],nj=days(a,b)+1;
   const all=items.map(i=>({...i,st:catStatus(i,a,b)})),list=all.filter(i=>(!catCat||i.cat===catCat)&&(!catQ||norm(i.nom+' '+i.cat).includes(norm(catQ)))&&(!catOnly||i.st.k==='ok'));
   const nOk=all.filter(i=>i.st.k==='ok').length,per=a===b?'le '+fr(a):'du '+fr(a)+' au '+fr(b);
-  const mail=i=>'mailto:'+CONTACT+'?subject='+encodeURIComponent('Demande de location : '+i.nom+' ('+per+')')+'&body='+encodeURIComponent('Bonjour,\n\nJe souhaite louer : '+i.nom+'\nPériode : '+per+'\n\nNom :\nTéléphone :\n\nMerci.');
+  const body=i=>'Bonjour,\n\nJe souhaite louer : '+i.nom+'\nPériode : '+per+'\n\nNom :\nTéléphone :\n\nMerci.',mail=i=>'mailto:'+CONTACT+'?subject='+encodeURIComponent('Demande de location : '+i.nom+' ('+per+')')+'&body='+encodeURIComponent(body(i));
+  const req=i=>'<div class="creq"><p><b>1.</b> Copiez ce message et complétez votre nom et téléphone :</p><textarea id="rq-'+esc(i.id)+'" rows="7">'+esc(body(i))+'</textarea><div class="btns"><button type="button" class="b p" data-rqcopy="'+esc(i.id)+'">Copier le message</button></div><p><b>2.</b> Envoyez-le par e-mail à <b class="sel">'+CONTACT+'</b></p><p class="note"><a href="'+esc(mail(i))+'" target="_blank" rel="noopener">Ouvrir ma messagerie</a> (si votre appareil le permet)</p></div>';
   L.innerHTML='<p class="note catsum"><b>'+nOk+'</b> matériel'+(nOk>1?'s':'')+' disponible'+(nOk>1?'s':'')+' sur '+all.length+' '+esc(per)+'</p>'+
   (list.length?'<div class="cgrid">'+list.map(i=>'<article class="ci '+i.st.k+'"><div class="row"><h3>'+esc(i.nom)+'</h3><span class="pill '+(i.st.k==='ok'?'ok':i.st.k==='no'?'late':'today')+'">'+esc(i.st.txt)+'</span></div>'+
     '<div class="meta">'+esc(i.cat||'Divers')+(i.st.sub?' · '+esc(i.st.sub):'')+'</div>'+
     '<div class="cp"><span><b class="num">'+(i.prixJour?eur(i.prixJour):'Sur devis')+'</b>'+(i.prixJour?' / jour':'')+'</span>'+(i.prixJour&&nj>1?'<span class="meta num">≈ '+eur(i.prixJour*nj)+' pour '+nj+' jours</span>':'')+'</div>'+
     '<div class="meta">Caution '+(i.caution?eur(i.caution):'sur demande')+'</div>'+
-    (i.st.k==='ok'?'<a class="b p ca" href="'+esc(mail(i))+'" target="_blank" rel="noopener">Demander ce matériel</a>':'<span class="b ca dis">'+(i.st.k==='res'?'Choisissez d\'autres dates':'Indisponible sur ces dates')+'</span>')+'</article>').join('')+'</div>':'<div class="empty">Aucun matériel ne correspond à votre recherche.</div>');
+    (i.st.k==='ok'?(catReq===i.id?req(i):'<button type="button" class="b p ca" data-rq="'+esc(i.id)+'">Demander ce matériel</button>'):'<span class="b ca dis">'+(i.st.k==='res'?'Choisissez d\'autres dates':'Indisponible sur ces dates')+'</span>')+'</article>').join('')+'</div>':'<div class="empty">Aucun matériel ne correspond à votre recherche.</div>');
 }
 function vCat(){
   const S=$('#v-cat');
