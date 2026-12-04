@@ -17,8 +17,10 @@ create table if not exists public.notified (req_id text primary key, at timestam
 
 create or replace function public.is_admin() returns boolean
 language sql stable security definer set search_path = public as $$
+  -- compte non anonyme, e-mail confirmé, et présent dans la liste admins
   select coalesce((auth.jwt()->>'is_anonymous')::boolean, false) = false
-     and exists (select 1 from public.admins a where lower(a.email) = lower(auth.jwt()->>'email'))
+     and exists (select 1 from auth.users u join public.admins a on lower(a.email) = lower(u.email)
+                 where u.id = auth.uid() and u.email_confirmed_at is not null)
 $$;
 
 create or replace function public.touch() returns trigger language plpgsql as $$
