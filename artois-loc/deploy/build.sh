@@ -29,6 +29,10 @@ import os
 if os.path.exists('head.html'):
     extra=open('head.html',encoding='utf-8').read().replace('{{SITE}}',site.rstrip('/'))
     h=h.replace('</head>',extra+'</head>',1)
+# 4) polices hébergées sur le site (pas d'appel à Google = pas de transfert d'adresse IP)
+h=re.sub(r'<link rel="preconnect" href="https://fonts\.g[^>]*>\s*','',h)
+h=re.sub(r'<link href="https://fonts\.googleapis\.com/[^>]*>','<link href="/fonts/fonts.css" rel="stylesheet">',h)
+assert 'fonts.googleapis' not in h and 'fonts.gstatic' not in h, "police Google restante"
 h=h.replace('<title>Artois Loc V3 · Gestion</title>','<title>Artois Loc · Location de matériel dans les Hauts-de-France</title>',1)
 open(dst,'w',encoding='utf-8').write(h)
 PY

@@ -78,3 +78,15 @@ create policy photos_admin_del on storage.objects for delete to authenticated
 
 -- >>> Mets ici l'adresse e-mail du compte gestion <<<
 insert into public.admins (email) values ('artoislocation@gmail.com') on conflict do nothing;
+create table if not exists public.acceptations(
+  req_id text primary key,
+  uid uuid,
+  kind text,
+  cgl_version text,
+  cgl_date text,
+  client_at text,
+  qualite text,
+  anticipation boolean,
+  recorded_at timestamptz not null default now()
+);
+alter table public.acceptations enable row level security;
