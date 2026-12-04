@@ -36,6 +36,21 @@ assert 'fonts.googleapis' not in h and 'fonts.gstatic' not in h, "police Google 
 h=h.replace('<title>Artois Loc V3 · Gestion</title>','<title>Artois Loc · Location de matériel dans les Hauts-de-France</title>',1)
 open(dst,'w',encoding='utf-8').write(h)
 PY
+# Page de gestion séparée : son propre manifeste (écran d'accueil → /gestion), pas d'indexation
+python3 - "$SITE" <<'PYG'
+import sys
+site=sys.argv[1].rstrip('/')
+h=open('dist/index.html',encoding='utf-8').read()
+rep=[('<link rel="manifest" href="/manifest.webmanifest">','<link rel="manifest" href="/manifest-gestion.webmanifest">'),
+     ('<meta name="apple-mobile-web-app-title" content="Artois Loc">','<meta name="apple-mobile-web-app-title" content="Gestion">\n<meta name="robots" content="noindex">'),
+     ('<link rel="canonical" href="'+site+'/">',''),('<link rel="apple-touch-icon" href="/apple-touch-icon.png">','<link rel="apple-touch-icon" href="/apple-touch-icon-gestion.png">')]
+for a,b in rep:
+    assert a in h, a
+    h=h.replace(a,b,1)
+import re
+h=re.sub(r'<title>[^<]*</title>','<title>Artois Loc · Gestion</title>',h,1)
+open('dist/gestion.html','w',encoding='utf-8').write(h)
+PYG
 # Images lourdes allégées (copie dans dist seulement)
 python3 - <<'PY2'
 import glob,os
@@ -46,7 +61,7 @@ for f in glob.glob('dist/img/*.jpg'):
 PY2
 # Redirections lues par Netlify (le site de gestion, et les photos stockées dans Supabase)
 cat > dist/_redirects <<R
-/gestion  /index.html  200
+/gestion  /gestion.html  200
 /_blob/*  ${URL%/}/storage/v1/object/public/photos/:splat  200
 R
 cat > dist/_headers <<R
@@ -62,7 +77,7 @@ cat > dist/vercel.json <<R
 {
   "cleanUrls": false,
   "rewrites": [
-    { "source": "/gestion", "destination": "/index.html" },
+    { "source": "/gestion", "destination": "/gestion.html" },
     { "source": "/_blob/:path*", "destination": "${URL%/}/storage/v1/object/public/photos/:path*" }
   ],
   "headers": [
