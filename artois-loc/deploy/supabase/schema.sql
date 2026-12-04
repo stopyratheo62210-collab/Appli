@@ -24,7 +24,11 @@ language sql stable security definer set search_path = public as $$
 $$;
 
 create or replace function public.touch() returns trigger language plpgsql as $$
-begin new.updated_at := now(); return new; end $$;
+begin
+  -- mêmes données renvoyées : on ignore (pas d'écriture, pas d'alerte « en direct » aux visiteurs)
+  if new.data = old.data then return null; end if;
+  new.updated_at := now(); return new;
+end $$;
 drop trigger if exists docs_touch on public.docs;
 create trigger docs_touch before update on public.docs for each row execute function public.touch();
 

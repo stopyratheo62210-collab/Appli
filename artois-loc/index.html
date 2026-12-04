@@ -1053,8 +1053,10 @@ const CM_URL='https://claude.ai/artifact/JmMXYiTnwtHjj2NuDK7m3g#espace-client',C
 let catReq=null,uid=null,canW=null,dems=[],resas=[],prefill=null,sentReq={},cmode=false,admPrev=false,catDoc=null,catQ='',catCat='',catOnly=false,catA='',catB='',pubT=0;const got=new Set();
 /* Seules ces infos sortent vers le catalogue public : pas de client, pas de valeur d'achat, pas de chiffre d'affaires. */
 function catItems(){return parc.filter(p=>!p.archive).sort((a,b)=>(a.cat||'').localeCompare(b.cat||'')||a.nom.localeCompare(b.nom)).map(p=>({id:p.id,nom:p.nom||'',cat:p.cat||'',prixJour:+p.prixJour||0,...(+p.prixWE?{prixWE:+p.prixWE}:{}),...(+p.prixSem?{prixSem:+p.prixSem}:{}),...(p.vente?{vente:true}:{}),caution:+p.caution||0,etat:p.etat||'Disponible',busy:locs.filter(l=>l.statut==='en_cours'&&(l.items||[]).some(i=>i.id===p.id)).map(l=>({d:l.depart,dh:l.departHeure||'',r:l.retourPrevu,rh:l.retourHeure||''})).sort((a,b)=>a.d.localeCompare(b.d))}))}
+/* Comparaison indépendante de l'ordre des champs (la base peut les ranger autrement) : évite de republier en boucle. */
+const canon=v=>JSON.stringify(v,(k,x)=>x&&typeof x==='object'&&!Array.isArray(x)?Object.keys(x).sort().reduce((o,y)=>(o[y]=x[y],o),{}):x);
 function schedPub(){clearTimeout(pubT);pubT=setTimeout(pubCat,1200)}
-async function pubCat(){if(busy||!parc.length)return;if(db&&!got.has('public'))return;const items=catItems();if(catDoc&&JSON.stringify(catDoc.items)===JSON.stringify(items))return;const doc={maj:new Date().toISOString(),items};try{await save('public','catalogue',doc);catDoc={id:'catalogue',...doc}}catch(_){}}
+async function pubCat(){if(busy||!parc.length)return;if(db&&!got.has('public'))return;const items=catItems();if(catDoc&&canon(catDoc.items)===canon(items))return;const doc={maj:new Date().toISOString(),items};try{await save('public','catalogue',doc);catDoc={id:'catalogue',...doc}}catch(_){}}
 function setCM(on,prev){cmode=on;admPrev=!!prev;document.body.classList.toggle('cm',on);document.querySelectorAll('main section').forEach(x=>x.hidden=on?x.id!=='v-cat':x.id!=='v-'+view);if(on){try{if(!/^#espace-client/.test(location.hash))location.hash='espace-client'}catch(_){}siteFromHash();render();scrollTo(0,0)}else{try{history.replaceState(null,'',location.pathname+location.search)}catch(_){try{location.hash=''}catch(_){}}go('accueil')}}
 function autoCM(){if(cmode||parc.length||locs.length||clients.length)return;if(['parc','locations','clients','public'].every(c=>got.has(c))&&catDoc&&(catDoc.items||[]).length)setCM(true)}
 function catStatus(it,a,b){
@@ -1284,10 +1286,10 @@ addEventListener('popstate',()=>{if(cmode&&siteFromHash()){vCat();scrollTo(0,0)}
 function vCat(){const S=$('#v-cat'),free=['comment','contact','mentions','devis','panier'].includes(sp);
   let body;if(!catDoc&&!free)body='<section class="w-sec w-in"><div class="empty">'+(db?'Chargement du catalogue…':'Connectez-vous à votre compte Claude pour voir le matériel et les disponibilités en direct.')+'</div></section>';
   else body=sp==='produits'?pProduits():sp.startsWith('fiche-')?pFiche(sp.slice(6)):sp==='simulateur'?pSimu():sp==='comment'?pComment():sp==='contact'?pContact():sp==='devis'||sp==='panier'?pDevis():sp==='mentions'?pMentions():pHome();
-  S.innerHTML='<div class="w">'+wHeader()+'<div class="w-main">'+body+'</div>'+wFooter()+'</div>';catList();simTot();wSug();
+  const html='<div class="w">'+wHeader()+'<div class="w-main">'+body+'</div>'+wFooter()+'</div>';if(sp!==vcSp||html!==vcHtml){S.innerHTML=html;vcHtml=html}catList();simTot();wSug();
   /* Même page redessinée (nouvelles données) : pas de nouvelle animation d'apparition, sinon l'écran clignote. */
   if(sp===vcSp)S.querySelectorAll('.rv').forEach(e=>e.classList.add('in'));vcSp=sp;wReveal()}
-let vcSp=null;
+let vcSp=null,vcHtml='';
 /* ---------- démarrage ---------- */
 render();setTimeout(()=>$('#v-accueil').classList.remove('fx'),900);
 (async()=>{
