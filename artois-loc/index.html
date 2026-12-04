@@ -1284,7 +1284,10 @@ addEventListener('popstate',()=>{if(cmode&&siteFromHash()){vCat();scrollTo(0,0)}
 function vCat(){const S=$('#v-cat'),free=['comment','contact','mentions','devis','panier'].includes(sp);
   let body;if(!catDoc&&!free)body='<section class="w-sec w-in"><div class="empty">'+(db?'Chargement du catalogue…':'Connectez-vous à votre compte Claude pour voir le matériel et les disponibilités en direct.')+'</div></section>';
   else body=sp==='produits'?pProduits():sp.startsWith('fiche-')?pFiche(sp.slice(6)):sp==='simulateur'?pSimu():sp==='comment'?pComment():sp==='contact'?pContact():sp==='devis'||sp==='panier'?pDevis():sp==='mentions'?pMentions():pHome();
-  S.innerHTML='<div class="w">'+wHeader()+'<div class="w-main">'+body+'</div>'+wFooter()+'</div>';catList();simTot();wSug();wReveal()}
+  S.innerHTML='<div class="w">'+wHeader()+'<div class="w-main">'+body+'</div>'+wFooter()+'</div>';catList();simTot();wSug();
+  /* Même page redessinée (nouvelles données) : pas de nouvelle animation d'apparition, sinon l'écran clignote. */
+  if(sp===vcSp)S.querySelectorAll('.rv').forEach(e=>e.classList.add('in'));vcSp=sp;wReveal()}
+let vcSp=null;
 /* ---------- démarrage ---------- */
 render();setTimeout(()=>$('#v-accueil').classList.remove('fx'),900);
 (async()=>{
