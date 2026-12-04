@@ -638,7 +638,7 @@ function card(l,full){
   if((l.prolongations||[]).length)h+='<div class="meta">Prolongée '+l.prolongations.length+' fois · retour initial le '+esc(frH(l.prolongations[0].de,l.prolongations[0].dh))+'</div>';
   if(l.etatDepart)h+='<div class="meta">État au départ : '+esc(l.etatDepart)+'</div>';
   if(done&&l.retour){const r=l.retour;h+='<div class="meta">Retour : '+esc(r.etat)+(r.note?' · '+esc(r.note):'')+'<br>Retenues <b class="num">'+eur(r.retenues)+'</b> · caution rendue <b class="num">'+eur(r.cautionRendue)+'</b></div>';}
-  const sent=[l.bonEnvoye?'Bon envoyé le '+fr(l.bonEnvoye.slice(0,10)):'',l.rappelEnvoye?'rappel envoyé':'',l.recapEnvoye?'récap de retour envoyé':''].filter(Boolean).join(' · ');
+  const sent=[l.bonEnvoye?'Bon envoyé le '+fr(l.bonEnvoye.slice(0,10)):'',l.rappelEnvoye?'rappel envoyé':'',l.recapEnvoye?'récap de retour envoyé':'',l.annulEnvoye?'annulation envoyée':''].filter(Boolean).join(' · ');
   if(sent)h+='<div class="meta">✉ '+esc(sent)+'</div>';
   h+='<div class="btns">';
   if(ann){h+=(full?'<button class="b" data-dell="'+esc(l.id)+'">Supprimer</button>':'')+'</div><div class="msg" id="m-'+esc(l.id)+'"></div>'+dossier(l)+'</article>';return h}
@@ -935,6 +935,26 @@ async function sendMail(l,kind,el){
   if(el){el.disabled=false;el.textContent=kind==='retour'?'Envoyer le récap de retour':'Renvoyer le bon'}
 }
 
+function toast(t,c){let e=document.getElementById('toast');if(!e){e=document.createElement('div');e.id='toast';e.style.cssText='position:fixed;left:50%;bottom:22px;transform:translateX(-50%);max-width:92vw;z-index:9999;padding:12px 16px;border-radius:12px;font:600 15px Barlow,Arial,sans-serif;box-shadow:0 6px 24px rgba(0,0,0,.25);transition:opacity .3s';document.body.appendChild(e)}e.textContent=t;e.style.background=c==='err'?'#b3261e':'#1f7a3d';e.style.color='#fff';e.style.opacity=1;clearTimeout(e._t);e._t=setTimeout(()=>e.style.opacity=0,c==='err'?7000:4000)}
+/* Mail d'annulation au client. o = {email, nom, ref, items:[noms], d, r} */
+async function annulMail(o){
+  if(!o.email)return;
+  if(!mcp){toast('Annulation faite. E-mail non envoyé (envoi indisponible ici) : préviens le client.','err');return}
+  const per=o.d===o.r?'le '+fr(o.d):'du '+fr(o.d)+' au '+fr(o.r),mat=o.items.filter(Boolean).join(', ')||'—';
+  const row=(k,v)=>'<tr><td '+td+'>'+k+'</td><td '+td+' align="right"><b>'+esc(v)+'</b></td></tr>';
+  const html='<div style="font-family:Arial,Helvetica,sans-serif;color:#18181a;max-width:600px"><img src="cid:att0" alt="Artois Loc" width="300" style="display:block;margin-bottom:12px">'+
+    '<div style="border-top:5px solid #fe6901;padding-top:10px"><h2 style="margin:0 0 8px">Annulation de votre location</h2><p>Bonjour '+esc(o.nom)+',</p>'+
+    '<p>Nous vous confirmons l\'annulation de votre location :</p><table style="width:100%;border-collapse:collapse;font-size:15px">'+
+    (o.ref?row('Réservation n°',o.ref):'')+row('Matériel',mat)+row('Période',per[0].toUpperCase()+per.slice(1))+'</table>'+
+    '<p>Pour toute question, il vous suffit de répondre à cet e-mail.</p><p>À bientôt,<br><b>Artois Loc</b><br><i>Tout se loue, tout simplement.</i><br>artoislocation@gmail.com</p></div></div>';
+  const body='Bonjour '+(o.nom||'')+',\n\nNous vous confirmons l\'annulation de votre location :\n'+(o.ref?'Réservation n° '+o.ref+'\n':'')+'Matériel : '+mat+'\nPériode : '+per+'\n\nPour toute question, il vous suffit de répondre à cet e-mail.\n\nArtois Loc · artoislocation@gmail.com';
+  try{
+    const att=[{content:await b64(await fetchBlob('logo-mail.jpg')),filename:'artois-loc.jpg',mimeType:'image/jpeg',inline:true}];
+    await mcp.callTool('Gmail','send_message',{to:[o.email],subject:'Artois Loc · Annulation de votre location'+(o.ref?' n° '+o.ref:'')+' · '+fr(o.d),body,htmlBody:html,attachments:att});
+    toast('Annulation faite. E-mail envoyé à '+o.email+' ✓');return true;
+  }catch(e){toast('Annulation faite, mais l\'e-mail n\'est pas parti ('+(ERR[e?.code]||e?.code||'erreur')+'). Préviens le client.','err')}
+}
+
 /* ---------- événements ---------- */
 const mins=(d,h)=>{const[y,m,dd]=d.split('-');const[H,M]=(h||'00:00').split(':');return Date.UTC(+y,m-1,+dd,+H,+M)/6e4};
 function recalc(src){
@@ -1016,7 +1036,7 @@ document.addEventListener('click',async e=>{
   if(t.id==='cmCopy'){try{await navigator.clipboard.writeText(CM_URL);t.textContent='Lien copié ✓'}catch(_){t.textContent='Copie refusée'}return}
   if(t.dataset.stf!==undefined){stF=stF===t.dataset.stf?'':t.dataset.stf;vAccueil();$('#stock')?.scrollIntoView({behavior:'smooth',block:'start'});return}
   if(t.dataset.outp){prefill={itemId:t.dataset.outp};selClient=null;go('sortie');return}
-  if(t.dataset.resano){if(!confirm('Annuler cette réservation ? Les dates redeviennent libres sur le site.'))return;await resaDel(t.dataset.resano);const{id:_i,...rg}=regl,dt=[...(regl.demTraitees||[]),t.dataset.resano];regl={...regl,demTraitees:dt};await save('reglages','general',{...rg,demTraitees:dt});render();return}
+  if(t.dataset.resano){const rq=pendDem().find(x=>x.key===t.dataset.resano);if(!confirm('Annuler cette réservation ? Les dates redeviennent libres sur le site.'+(rq?.email?'\nUn e-mail d\'annulation sera envoyé à '+rq.email+'.':'')))return;await resaDel(t.dataset.resano);if(rq)annulMail({email:rq.email,nom:rq.nom,ref:String(rq.ref??String(rq.id).slice(-6)).toUpperCase().slice(0,12),items:rq.items&&rq.items.length?rq.items.map(x=>x.nom):[rq.item?.nom],d:rq.d,r:rq.r});const{id:_i,...rg}=regl,dt=[...(regl.demTraitees||[]),t.dataset.resano];regl={...regl,demTraitees:dt};await save('reglages','general',{...rg,demTraitees:dt});render();return}
   if(t.dataset.demok){const{id:_i,...rg}=regl,dt=[...(regl.demTraitees||[]),t.dataset.demok];regl={...regl,demTraitees:dt};await save('reglages','general',{...rg,demTraitees:dt});render();return}
   if(t.dataset.demgo){const r=pendDem().find(x=>x.key===t.dataset.demgo);if(r){prefill={key:r.key,nom:r.nom,tel:r.tel,email:r.email,itemId:r.item?.id,itemIds:(r.items||[]).map(x=>x.id),adresse:r.adresse||'',d:r.d,r:r.r};selClient=null;go('sortie')}return}
   if(t.dataset.rq){catReq=t.dataset.rq;catList();document.getElementById('rq-'+t.dataset.rq)?.scrollIntoView({behavior:'smooth',block:'center'});return}
@@ -1027,7 +1047,7 @@ document.addEventListener('click',async e=>{
   if(t.dataset.obj){objEdit=t.dataset.obj==='1';vAccueil();return}
   if(t.dataset.pro||t.dataset.pay){const id=t.dataset.pro||t.dataset.pay,k=t.dataset.pro?'pro':'pay';actF=actF&&actF.id===id&&actF.k===k?null:{id,k};render();document.querySelector(k==='pro'?'#fPro':'#fPay')?.scrollIntoView({behavior:'smooth',block:'center'});return}
   if(t.hasAttribute('data-closef')){actF=null;dirty=false;render();return}
-  if(t.dataset.annul){if(t.dataset.sure){await patch('locations',t.dataset.annul,{statut:'annulee',annuleLe:new Date().toISOString()});actF=null;render()}else{t.dataset.sure=1;t.textContent='Confirmer l\'annulation'}return}
+  if(t.dataset.annul){if(t.dataset.sure){const la=locs.find(x=>x.id===t.dataset.annul);await patch('locations',t.dataset.annul,{statut:'annulee',annuleLe:new Date().toISOString()});actF=null;render();if(la?.client?.email&&await annulMail({email:la.client.email,nom:la.client.nom,items:(la.items||[]).map(i=>i.nom),d:la.depart,r:la.retourPrevu}))patch('locations',la.id,{annulEnvoye:new Date().toISOString()})}else{t.dataset.sure=1;const la=locs.find(x=>x.id===t.dataset.annul);t.textContent='Confirmer l\'annulation'+(la?.client?.email?' (mail au client)':'')}return}
   if(t.dataset.per){per=t.dataset.per;off=0;vAccueil();return}
   if(t.dataset.off!==undefined){off=t.dataset.off==='0'?0:off+(+t.dataset.off);vAccueil();return}
   if(t.dataset.pick){pickClient(t.dataset.pick);return}
