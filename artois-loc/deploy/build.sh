@@ -1,0 +1,65 @@
+#!/usr/bin/env bash
+# Fabrique le dossier dist/ à mettre en ligne. Usage : bash build.sh
+set -euo pipefail
+cd "$(dirname "$0")"
+SRC=..
+[ -f config.js ] || { echo "Il manque config.js (copier config.example.js et le remplir)"; exit 1; }
+URL=$(sed -n "s/.*supabaseUrl: *'\([^']*\)'.*/\1/p" config.js)
+SITE=$(sed -n "s/.*siteUrl: *'\([^']*\)'.*/\1/p" config.js)
+[ -n "$URL" ] && [ -n "$SITE" ] || { echo "config.js incomplet"; exit 1; }
+rm -rf dist && mkdir -p dist
+cp -r "$SRC/img" dist/
+for f in hdf.txt logo-mail.jpg logo.png; do [ -f "$SRC/$f" ] && cp "$SRC/$f" dist/; done
+[ -d public ] && cp -r public/. dist/
+cp config.js shim.js vendor/supabase.js dist/
+python3 - "$SRC/index.html" dist/index.html "$SITE" <<'PY'
+import sys,re
+src,dst,site=sys.argv[1:4]
+h=open(src,encoding='utf-8').read()
+# 1) le lien de l'espace client pointe vers le vrai site
+old="https://claude.ai/artifact/JmMXYiTnwtHjj2NuDK7m3g#espace-client"
+assert old in h, "lien espace client introuvable"
+h=h.replace(old,site.rstrip('/')+'/#espace-client')
+# 2) Supabase + config + shim juste avant le script de l'appli
+inj='<script src="/supabase.js"></script>\n<script src="/config.js"></script>\n<script src="/shim.js"></script>\n'
+i=h.find('<script>');assert i>0, "script de l'appli introuvable"
+h=h[:i]+inj+h[i:]
+# 3) le reste (SEO, icônes) s'insère dans <head> s'il existe
+import os
+if os.path.exists('head.html'):
+    extra=open('head.html',encoding='utf-8').read().replace('{{SITE}}',site.rstrip('/'))
+    h=h.replace('</head>',extra+'</head>',1)
+h=h.replace('<title>Artois Loc V3 · Gestion</title>','<title>Artois Loc · Location de matériel dans les Hauts-de-France</title>',1)
+open(dst,'w',encoding='utf-8').write(h)
+PY
+# Images lourdes allégées (copie dans dist seulement)
+python3 - <<'PY2'
+import glob,os
+from PIL import Image
+for f in glob.glob('dist/img/*.jpg'):
+    if os.path.getsize(f)>200000:
+        i=Image.open(f).convert('RGB');i.thumbnail((1600,1600));i.save(f,quality=80,optimize=True,progressive=True)
+PY2
+# Redirections lues par Netlify (le site de gestion, et les photos stockées dans Supabase)
+cat > dist/_redirects <<R
+/gestion  /index.html  200
+/_blob/*  ${URL%/}/storage/v1/object/public/photos/:splat  200
+R
+cat > dist/_headers <<R
+/*
+  X-Content-Type-Options: nosniff
+  Referrer-Policy: strict-origin-when-cross-origin
+  X-Frame-Options: SAMEORIGIN
+/img/*
+  Cache-Control: public, max-age=604800
+R
+cat > dist/robots.txt <<R
+User-agent: *
+Disallow: /gestion
+Sitemap: ${SITE%/}/sitemap.xml
+R
+cat > dist/sitemap.xml <<R
+<?xml version="1.0" encoding="UTF-8"?>
+<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9"><url><loc>${SITE%/}/</loc></url></urlset>
+R
+echo "OK : dist/ prêt ($(du -sh dist | cut -f1))"
