@@ -4,14 +4,14 @@ Ce dossier transforme l'appli actuelle (Claude) en vrai site, **sans changer l'a
 - `www.artoisloc.fr` → le site client (catalogue, panier, réservation en ligne)
 - `www.artoisloc.fr/gestion` → ta gestion (protégée par e-mail + mot de passe)
 
-## Les 4 services (tous avec une offre gratuite pour démarrer)
+## Les 4 services (offre gratuite, comptes déjà existants)
 
 | Service | Rôle | Compte à créer |
 |---|---|---|
 | **OVH** | le nom de domaine `artoisloc.fr` | déjà prévu |
-| **Netlify** | héberge le site | netlify.com (connexion avec Google possible) |
-| **Supabase** | base de données, connexion, photos | supabase.com (région **Europe – Paris** ou Francfort) |
-| **Resend** | envoie les e-mails (réservations, bons de sortie) | resend.com |
+| **Vercel** | héberge le site | déjà créé |
+| **Supabase** | base de données, connexion, photos | déjà créé → nouveau projet « artois-loc » (région Europe) |
+| **Resend** | envoie les e-mails (réservations, bons de sortie) | déjà créé |
 
 ## Étapes (Claude les fait avec toi, dans l'ordre)
 
@@ -27,8 +27,9 @@ Ce dossier transforme l'appli actuelle (Claude) en vrai site, **sans changer l'a
    - `SITE_ORIGIN` = `https://www.artoisloc.fr`
 4. **Config du site** : copier `config.example.js` en `config.js`, y mettre l'adresse et la clé *anon* de Supabase.
 5. **Construire** : `bash build.sh` → crée `dist/`.
-6. **Netlify** : glisser le dossier `dist/` sur app.netlify.com (*Add new site > Deploy manually*).
-   - *Domain management* : ajouter `www.artoisloc.fr` → Netlify donne les lignes DNS à mettre dans OVH. Le HTTPS se fait tout seul.
+6. **Vercel** : envoyer le dossier `dist/` (`npx vercel deploy dist --prod`, ou nouveau projet sur vercel.com).
+   - *Settings > Domains* : ajouter `www.artoisloc.fr` et `artoisloc.fr` → Vercel donne les lignes DNS à mettre dans OVH. Le HTTPS se fait tout seul.
+   - (Netlify marche aussi : `dist/` contient déjà `_redirects` et `_headers`.)
 7. **Transférer les données** : exporter le parc, les locations, les clients, les réglages et les photos depuis l'appli actuelle (Claude s'en charge), puis :
    `SUPABASE_URL=... SUPABASE_SERVICE_ROLE_KEY=... node import.mjs export.json photos/`
 8. **Google** : *Google Search Console* → ajouter `artoisloc.fr` → envoyer `https://www.artoisloc.fr/sitemap.xml`.
@@ -41,7 +42,7 @@ Ce dossier transforme l'appli actuelle (Claude) en vrai site, **sans changer l'a
 - `supabase/functions/notify` : e-mail immédiat à `artoislocation@gmail.com` à chaque réservation (une seule fois par réservation).
 - `supabase/functions/send-mail` : envoi du bon de sortie / récap de retour au client (réservé au compte gestion).
 - `head.html`, `public/` : référencement Google, image de partage (Facebook, WhatsApp), icône d'écran d'accueil.
-- `build.sh` : assemble le tout dans `dist/` (avec les redirections et réglages Netlify `_redirects`, `_headers`).
+- `build.sh` : assemble le tout dans `dist/` (réglages Vercel `vercel.json`, et Netlify `_redirects` / `_headers`).
 - `import.mjs` : copie les données actuelles dans Supabase.
 
 ## Sur le téléphone

@@ -53,6 +53,23 @@ cat > dist/_headers <<R
 /img/*
   Cache-Control: public, max-age=604800
 R
+# Réglages Vercel (mêmes redirections et en-têtes)
+cat > dist/vercel.json <<R
+{
+  "cleanUrls": false,
+  "rewrites": [
+    { "source": "/gestion", "destination": "/index.html" },
+    { "source": "/_blob/:path*", "destination": "${URL%/}/storage/v1/object/public/photos/:path*" }
+  ],
+  "headers": [
+    { "source": "/(.*)", "headers": [
+      { "key": "X-Content-Type-Options", "value": "nosniff" },
+      { "key": "Referrer-Policy", "value": "strict-origin-when-cross-origin" },
+      { "key": "X-Frame-Options", "value": "SAMEORIGIN" } ] },
+    { "source": "/img/(.*)", "headers": [ { "key": "Cache-Control", "value": "public, max-age=604800" } ] }
+  ]
+}
+R
 cat > dist/robots.txt <<R
 User-agent: *
 Disallow: /gestion
