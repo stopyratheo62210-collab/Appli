@@ -600,7 +600,7 @@ function status(l){const t=today();if(l.retourPrevu<t)return'late';if(l.retourPr
 
 /* ---------- vues ---------- */
 /* Mise à jour unique des données demandée le 03/12/2026 (faite depuis la gestion, une seule fois). */
-let migOn=false;async function migr(){const K='2026-12-03-scies',K3='2026-12-03-nettoyage',K4='2026-12-03-presse',K5='2026-12-03-ponceuse',K6='2026-12-03-remy',K7='2026-12-03-telemetre',K8='2026-12-05-auto';if(migOn||!db||!parc.length||!['parc','reglages'].every(c=>got.has(c))||[K,K3,K4,K5,K6,K7,K8].every(k=>(regl.migr||[]).includes(k)))return;migOn=true;
+let migOn=false;async function migr(){const K='2026-12-03-scies',K3='2026-12-03-nettoyage',K4='2026-12-03-presse',K5='2026-12-03-ponceuse',K6='2026-12-03-remy',K7='2026-12-03-telemetre',K8='2026-12-05-auto',K9='2026-12-05-cedric';if(migOn||!db||!parc.length||!['parc','reglages'].every(c=>got.has(c))||[K,K3,K4,K5,K6,K7,K8,K9].every(k=>(regl.migr||[]).includes(k)))return;migOn=true;
   try{const by=id=>parc.find(p=>p.id===id),fd=re=>parc.find(p=>re.test(norm(p.nom||'')));
     for(const [id,nom,re,pj,ca] of [['scie-onglet-evolution','Scie à onglet radiale Evolution',/onglet/,25,400],['scie-sauteuse-makita','Scie sauteuse Makita',/sauteuse/,15,250]])
       if(!by(id)&&!fd(re))await save('parc',id,{nom,cat:'Outillage',valeur:0,prixJour:pj,caution:ca,etat:'Disponible',etatAttendu:''});
@@ -609,7 +609,9 @@ let migOn=false;async function migr(){const K='2026-12-03-scies',K3='2026-12-03-
     /* 05/12/2026 : 3 articles auto ajoutés sans prix (à compléter dans Parc ; « Sur devis » sur le site en attendant). */
     for(const [id,nom,re] of [['barre-remorquage','Barre de remorquage',/barre de remorquage/],['booster-demarrage','Booster de démarrage',/booster/],['pinces-demarrage','Pinces de démarrage',/pinces? (de )?demarrage/]])
       if(!by(id)&&!fd(re))await save('parc',id,{nom,cat:'Auto',valeur:0,prixJour:0,caution:0,etat:'Disponible',etatAttendu:''});
-    const{id:_i,...rg}=regl,mg=[...new Set([...(regl.migr||[]),K,K3,K4,K5,K6,K7,K8])];regl={...regl,migr:mg};await save('reglages','general',{...rg,migr:mg})}catch(_){}migOn=false}
+    /* 05/12/2026 : modèles précisés d'après les mails de Cédric (prix toujours à compléter). */
+    for(const [id,old,nom] of [['barre-remorquage','Barre de remorquage','Barre de remorquage 2,5 T'],['booster-demarrage','Booster de démarrage','Booster de démarrage NOCO GB70']]){const p=by(id);if(p&&p.nom===old)await patch('parc',id,{nom})}
+    const{id:_i,...rg}=regl,mg=[...new Set([...(regl.migr||[]),K,K3,K4,K5,K6,K7,K8,K9])];regl={...regl,migr:mg};await save('reglages','general',{...rg,migr:mg})}catch(_){}migOn=false}
 function refresh(){migr();if(busy)return;if(!dirty&&!retourId)render()}
 function render(){dirty=false;if(cmode){vCat();return}bell();({accueil:vAccueil,cours:vCours,sortie:vSortie,parc:vParc,clients:vClients,histo:vHisto,noire:vNoire,menu:vMenu})[view]()}
 function kv(rows){return '<dl class="kv">'+rows.filter(r=>r[1]!==''&&r[1]!=null).map(r=>'<dt>'+r[0]+'</dt><dd>'+r[1]+'</dd>').join('')+'</dl>'}
@@ -1268,7 +1270,9 @@ const SPECS=[
  {re:/presse coupante|wolfcraft/,img:'img/presse-wolfcraft.jpg',mod:'Presse coupante WOLFCRAFT VLC 800',txt:'Pour sols stratifiés et PVC/vinyle, épaisseur max 8 mm. Supports de coupe fournis.',c:[['Longueur de coupe max à 90°','465 mm'],['Hauteur de coupe','11 mm'],['Coupe à 45°','Oui'],['Coupe répétitive','Oui'],['Matière','Aluminium'],['Poids','4 kg']]},
  {re:/rallonge/,img:'img/rallonge-50m.jpg',mod:'Rallonge électrique protégée sur enrouleur',c:[['Longueur','50 m'],['Prises','4']]},
  {re:/niveau laser/,img:'img/laser-dexter.jpg',mod:'Niveau laser 3D 360° vert DEXTER',txt:'Fourni avec batterie, support, mallette et cible.',c:[['Faisceau','Vert, 3D 360°'],['Portée maximum','25 m'],['Précision','0,3 mm/m'],['Auto-nivellement','Oui · ± 4°'],['Repère d\'aplomb','Oui'],['Classe du laser','1'],['Autonomie','8 h']]},
- {re:/igloo|porte.?ski/,img:'img/igloo.jpg',mod:'Porte-skis magnétique MENABO Igloo',c:[]}];
+ {re:/igloo|porte.?ski/,img:'img/igloo.jpg',mod:'Porte-skis magnétique MENABO Igloo',c:[]},
+ {re:/barre de remorquage/,img:'img/barre-remorquage.jpg',mod:'Barre de remorquage haute résistance 2,5 T',txt:'Pour tracter des véhicules légers et utilitaires jusqu\'à 2,5 tonnes. Liaison rigide entre deux voitures lors d\'une panne, pour garder le contrôle pendant tout le trajet.',c:[['Poids tracté maximum','2,5 tonnes'],['Liaison','Rigide']]},
+ {re:/booster/,img:'img/booster-noco.jpg',mod:'Booster de démarrage NOCO Boost HD GB70 · 12 V',txt:'Démarre la plupart des moteurs essence jusqu\'à 8 L et diesel jusqu\'à 6 L, jusqu\'à 20 fois sur une seule charge. Anti-étincelles et protection contre l\'inversion de polarité. Recharge aussi téléphone ou tablette (port USB, prise 12 V). Voltmètre et lampe torche 7 modes.',c:[['Tension','12 V'],['Moteurs essence','jusqu\'à 8 L'],['Moteurs diesel','jusqu\'à 6 L'],['Démarrages par charge','jusqu\'à 20'],['Dimensions','22,4 × 9,4 × 5,8 cm'],['Fourni avec','Câble micro-USB, pinces de précision']]}];
 const specOf=i=>{const n=norm(i.nom||'');return SPECS.find(x=>x.re.test(n))};
 function wSpecs(i){const S=specOf(i);if(!S)return '';return '<section class="w-sec w-in"><div class="w-panel w-spec">'+wTitle('Caractéristiques')+'<p class="w-mod">'+esc(S.mod)+'</p>'+(S.txt?'<p>'+esc(S.txt)+'</p>':'')+(S.c.length?'<table>'+S.c.map(r=>'<tr><th>'+esc(r[0])+'</th><td>'+esc(r[1])+'</td></tr>').join('')+'</table>':'')+'</div></section>'}
 function itemPhoto(i){const sp=specOf(i);if(sp&&sp.img)return sp.img;const n=norm(i.nom);if(/igloo|porte.?ski/.test(n))return 'img/igloo.jpg';if(/karcher|haute pression/.test(n))return 'img/nettoyeur.jpg';if(/remorque/.test(n))return 'img/remorque.jpg';if(/transpalette/.test(n))return 'img/manutention.jpg';if(/makita|perceuse|visseuse/.test(n))return 'img/perceuse.jpg';if(/mini.?pelle/.test(n))return 'img/minipelle.jpg';return ''}
