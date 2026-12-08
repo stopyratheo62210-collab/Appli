@@ -1184,7 +1184,7 @@ document.addEventListener('submit',async e=>{
 
 /* ---------- espace client (catalogue public) ---------- */
 const CM_URL='https://claude.ai/artifact/JmMXYiTnwtHjj2NuDK7m3g#espace-client',CONTACT='artoislocation@gmail.com';
-let catReq=null,uid=null,canW=null,dems=[],resas=[],prefill=null,sentReq={},cmode=false,admPrev=false,catDoc=null,catQ='',catCat='',catOnly=false,catA='',catB='',pubT=0;const got=new Set();
+let dbTried=false,catReq=null,uid=null,canW=null,dems=[],resas=[],prefill=null,sentReq={},cmode=false,admPrev=false,catDoc=null,catQ='',catCat='',catOnly=false,catA='',catB='',pubT=0;const got=new Set();
 /* Seules ces infos sortent vers le catalogue public : pas de client, pas de valeur d'achat, pas de chiffre d'affaires. */
 function catItems(){return parc.filter(p=>!p.archive).sort((a,b)=>(a.cat||'').localeCompare(b.cat||'')||a.nom.localeCompare(b.nom)).map(p=>({id:p.id,nom:p.nom||'',cat:p.cat||'',prixJour:+p.prixJour||0,...(+p.prixWE?{prixWE:+p.prixWE}:{}),...(+p.prixSem?{prixSem:+p.prixSem}:{}),...(p.vente?{vente:true}:{}),caution:+p.caution||0,etat:p.etat||'Disponible',busy:locs.filter(l=>l.statut==='en_cours'&&(l.items||[]).some(i=>i.id===p.id)).map(l=>({d:l.depart,dh:l.departHeure||'',r:l.retourPrevu,rh:l.retourHeure||''})).sort((a,b)=>a.d.localeCompare(b.d))}))}
 /* Comparaison indépendante de l'ordre des champs (la base peut les ranger autrement) : évite de republier en boucle. */
@@ -1627,7 +1627,7 @@ let wIO=null;function wReveal(){const els=document.querySelectorAll('#v-cat .rv:
 function reCat(){const y=scrollY,v={};document.querySelectorAll('#v-cat input[id]:not([type=date]),#v-cat textarea[id]').forEach(x=>v[x.id]=x.type==='checkbox'?{c:x.checked}:x.value);const m=document.querySelector('#v-cat input[name=dvM]:checked')?.value,pv=document.querySelector('#v-cat input[name=dvP]:checked')?.value;vCat();if(pv){const r=document.querySelector('#v-cat input[name=dvP][value="'+pv+'"]');if(r)r.checked=true}for(const k in v){const x=document.getElementById(k);if(x){if(v[k]&&typeof v[k]==='object')x.checked=v[k].c;else x.value=v[k]}}if(m){const r=document.querySelector('#v-cat input[name=dvM][value="'+m+'"]');if(r)r.checked=true}scrollTo(0,y)}
 addEventListener('popstate',()=>{if(cmode&&siteFromHash()){vCat();scrollTo(0,0)}});addEventListener('hashchange',()=>{if(cmode&&siteFromHash())vCat()});
 function vCat(){const S=$('#v-cat'),free=['comment','contact','devis','panier',...LGP].includes(sp);
-  let body;if(!catDoc&&!free)body='<section class="w-sec w-in"><div class="empty">'+(db?'Chargement du catalogue…':'Le catalogue n\'a pas pu se charger. Vérifiez votre connexion puis <button class="b sm" onclick="location.reload()">Réessayer</button>')+'</div></section>';
+  let body;if(!catDoc&&!free)body='<section class="w-sec w-in"><div class="empty">'+(db||!dbTried?'Chargement du catalogue…':'Le catalogue n\'a pas pu se charger. Vérifiez votre connexion puis <button class="b sm" onclick="location.reload()">Réessayer</button>')+'</div></section>';
   else body=sp==='produits'?pProduits():sp.startsWith('fiche-')?pFiche(sp.slice(6)):sp==='simulateur'?pSimu():sp==='comment'?pComment():sp==='contact'?pContact():sp==='devis'||sp==='panier'?pDevis():LGP.includes(sp)?{mentions:pMentions,cgl:pCGL,annulation:pAnnulation,retractation:pRetractation,confidentialite:pConfidentialite,cookies:pCookies,mediation:pMediation}[sp]():pHome();
   const html='<div class="w">'+wHeader()+'<div class="w-main">'+body+'</div>'+wFooter()+'</div>';if(sp!==vcSp||html!==vcHtml){S.innerHTML=html;vcHtml=html}catList();simTot();wSug();
   /* Même page redessinée (nouvelles données) : pas de nouvelle animation d'apparition, sinon l'écran clignote. */
@@ -1640,7 +1640,7 @@ render();setTimeout(()=>$('#v-accueil').classList.remove('fx'),900);
   const cmW=/^#espace-client/.test(location.hash);if(cmW)setCM(true);
   try{assets=await claude.use('assets')}catch(_){assets=null}
   try{mcp=await claude.use('mcp')}catch(_){mcp=null}
-  try{db=await claude.use('db')}catch(_){db=null}
+  try{db=await claude.use('db')}catch(_){db=null}dbTried=true;
   try{const u=await claude.use('user');uid=u?await u.id():null;if(u){try{canW=await u.can('data.write')}catch(_){canW=null}}}catch(_){uid=null}
   if(!db){clearTimeout(timer);if(!cmode)$('#banner').innerHTML='<div class="banner">Mode démo : connecte-toi à Claude pour enregistrer les locations.</div>';render();return}
   const on=(col,set)=>db.collection(col).onSnapshot(s=>{clearTimeout(timer);if(!s.metadata.fromCache)$('#banner').innerHTML='';set(s.docs.map(d=>({id:d.id,...d.data()})));got.add(col);autoCM();if((!cmode||parc.length)&&col!=='public'&&col!=='demandes')schedPub();if(col==='public')schedPub();refresh()},er=>{clearTimeout(timer);if(col!=='public'){if(col!=='demandes')got.add(col);autoCM();return}$('#banner').innerHTML='<div class="banner">Connexion aux données perdue ('+esc(er.code)+'). Recharge la page plus tard.</div>'});
