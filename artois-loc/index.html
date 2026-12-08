@@ -1530,7 +1530,7 @@ document.addEventListener('submit',async e=>{if(e.target.id!=='rtF')return;e.pre
   if(!rtStep){rtStep=1;const v={};['rtN','rtE','rtR','rtD','rtT','rtM'].forEach(k=>v[k]=g(k));reCat();for(const k in v){const x=document.getElementById(k);if(x)x.value=v[k]}document.getElementById('rtOk')?.focus();return}
   const btn=document.getElementById('rtOk');if(btn){btn.disabled=true;btn.textContent='Envoi…'}
   const now=new Date(),req={id:newId(),kind:'retractation',le:now.toISOString(),ref:g('rtR').toUpperCase().slice(0,20),dRes:g('rtD'),nom:nom.slice(0,80),email:mail.slice(0,100),tel:g('rtT').slice(0,30),msg:g('rtM').slice(0,300),item:{id:'',nom:'Rétractation'+(g('rtR')?' · réservation '+g('rtR').toUpperCase().slice(0,20):'')},items:[]};
-  try{if(!(db&&uid))throw 0;const ref=db.collection('demandes').doc(uid);let old=[];try{const s=await ref.get(),dd=s&&(typeof s.data==='function'?s.data():s);old=(dd&&dd.reqs)||[]}catch(_){}
+  try{await ensureUid();if(!(db&&uid))throw 0;const ref=db.collection('demandes').doc(uid);let old=[];try{const s=await ref.get(),dd=s&&(typeof s.data==='function'?s.data():s);old=(dd&&dd.reqs)||[]}catch(_){}
     await ref.set({reqs:[...old.slice(-19),req]});rtSent={le:now.toLocaleString('fr-FR'),ref:req.ref,mail};rtStep=0;reCat();scrollTo(0,0)}
   catch(_){if(btn){btn.disabled=false;btn.textContent='Confirmer la rétractation'}X.innerHTML='Envoi impossible pour le moment. Envoyez le formulaire type ci-dessous à <b>'+esc(LEGAL.email)+'</b> : votre rétractation sera tout aussi valable.'}},true);
 
@@ -1595,6 +1595,8 @@ function devisText(f){const[a,b]=catPer(),sel=catIt().filter(i=>cart.includes(i.
   const qual=f.querySelector('input[name=dvQ]:checked')?.value||'Particulier';
   return{a,b,sel,pay,lv,qual,soc:qual==='Professionnel'?g('dvS'):'',siret:qual==='Professionnel'?g('dvSi').replace(/\s/g,''):'',cgl:!!f.querySelector('#dvCgl')?.checked,ant:!!f.querySelector('#dvAntC')?.checked,nom:g('dvN'),tel:g('dvT'),email:g('dvE'),mode:m,adr,msg:g('dvMsg'),
     txt:'Bonjour,\n\nDemande de location '+perTxt(a,b)+' :\n'+(sel.length?sel.map(i=>'- '+i.nom).join('\n'):'- (voir message)')+'\n\nRécupération : '+m+(m==='Livraison'?' ('+adr+')'+(lv?' · environ '+lv.km+' km · frais '+(lv.fee?eur(lv.fee):'sur devis'):''):'')+(pay?'\nPaiement souhaité : '+pay:'')+'\nNom : '+g('dvN')+'\nTéléphone : '+g('dvT')+(g('dvE')?'\nE-mail : '+g('dvE'):'')+(g('dvMsg')?'\n\n'+g('dvMsg'):'')+'\n\nMerci.'}}
+/* Si la session du visiteur n'a pas pu s'ouvrir au chargement (réseau mobile), on la retente avant d'envoyer. */
+async function ensureUid(){if(uid||!db)return uid;try{const u=await claude.use('user');uid=u?await u.id():null;if(uid&&canW===false)canW=null}catch(_){}return uid}
 async function sendDevis(f){const D=devisText(f),X=$('#dvX'),btn=f.querySelector('[type=submit]');X.textContent='';
   if(!D.nom||telD(D.tel).length<6){X.textContent='Indiquez votre nom et un numéro de téléphone valide.';return}
   if(D.mode==='Livraison'&&!D.lv&&hdf&&hdf.length){X.textContent='Choisissez votre commune de livraison dans la liste.';return}
@@ -1606,7 +1608,7 @@ async function sendDevis(f){const D=devisText(f),X=$('#dvX'),btn=f.querySelector
   if(!D.cgl){X.textContent='Pour réserver, cochez la case d\'acceptation des Conditions générales de location et de la politique d\'annulation.';return}
   if(antNeeded()&&!D.ant){X.textContent='Votre location commence dans moins de 14 jours : cochez la case de demande expresse, ou choisissez des dates plus éloignées.';return}
   const copyBox=()=>{$('#dvCopy').innerHTML='<div class="creq"><p><b>1.</b> Copiez ce message :</p><textarea id="dvTxt" rows="9">'+esc(D.txt)+'</textarea><div class="btns"><button type="button" class="b p" id="dvCp">Copier le message</button></div><p><b>2.</b> Envoyez-le par e-mail à <b class="sel">'+CONTACT+'</b></p></div>';$('#dvCopy').scrollIntoView({behavior:'smooth',block:'center'})};
-  if(!(db&&uid&&canW!==false)){copyBox();return}
+  await ensureUid();if(!(db&&uid&&canW!==false)){copyBox();return}
   let rid=newId(),resa=false;const ids=D.sel.filter(i=>!i.vente).map(i=>i.id);
   if(D.sel.length){if(!D.a||D.a<today()||D.b<D.a){X.textContent='Choisissez des dates valides (à partir d\'aujourd\'hui).';return}
     const ko=D.sel.filter(i=>catStatus(i,D.a,D.b).k!=='ok');if(ko.length){X.textContent='Déjà pris sur ces dates : '+ko.map(i=>i.nom).join(', ')+'. Choisissez un jour libre (non grisé) ou retirez-le.';return}}
@@ -1625,7 +1627,7 @@ let wIO=null;function wReveal(){const els=document.querySelectorAll('#v-cat .rv:
 function reCat(){const y=scrollY,v={};document.querySelectorAll('#v-cat input[id]:not([type=date]),#v-cat textarea[id]').forEach(x=>v[x.id]=x.type==='checkbox'?{c:x.checked}:x.value);const m=document.querySelector('#v-cat input[name=dvM]:checked')?.value,pv=document.querySelector('#v-cat input[name=dvP]:checked')?.value;vCat();if(pv){const r=document.querySelector('#v-cat input[name=dvP][value="'+pv+'"]');if(r)r.checked=true}for(const k in v){const x=document.getElementById(k);if(x){if(v[k]&&typeof v[k]==='object')x.checked=v[k].c;else x.value=v[k]}}if(m){const r=document.querySelector('#v-cat input[name=dvM][value="'+m+'"]');if(r)r.checked=true}scrollTo(0,y)}
 addEventListener('popstate',()=>{if(cmode&&siteFromHash()){vCat();scrollTo(0,0)}});addEventListener('hashchange',()=>{if(cmode&&siteFromHash())vCat()});
 function vCat(){const S=$('#v-cat'),free=['comment','contact','devis','panier',...LGP].includes(sp);
-  let body;if(!catDoc&&!free)body='<section class="w-sec w-in"><div class="empty">'+(db?'Chargement du catalogue…':'Connectez-vous à votre compte Claude pour voir le matériel et les disponibilités en direct.')+'</div></section>';
+  let body;if(!catDoc&&!free)body='<section class="w-sec w-in"><div class="empty">'+(db?'Chargement du catalogue…':'Le catalogue n\'a pas pu se charger. Vérifiez votre connexion puis <button class="b sm" onclick="location.reload()">Réessayer</button>')+'</div></section>';
   else body=sp==='produits'?pProduits():sp.startsWith('fiche-')?pFiche(sp.slice(6)):sp==='simulateur'?pSimu():sp==='comment'?pComment():sp==='contact'?pContact():sp==='devis'||sp==='panier'?pDevis():LGP.includes(sp)?{mentions:pMentions,cgl:pCGL,annulation:pAnnulation,retractation:pRetractation,confidentialite:pConfidentialite,cookies:pCookies,mediation:pMediation}[sp]():pHome();
   const html='<div class="w">'+wHeader()+'<div class="w-main">'+body+'</div>'+wFooter()+'</div>';if(sp!==vcSp||html!==vcHtml){S.innerHTML=html;vcHtml=html}catList();simTot();wSug();
   /* Même page redessinée (nouvelles données) : pas de nouvelle animation d'apparition, sinon l'écran clignote. */

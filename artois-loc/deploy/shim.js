@@ -79,12 +79,28 @@
         s = await loginBox();
       }
     } else if (!s) {
-      var r = await sb.auth.signInAnonymously();
-      if (r.error) throw r.error;
-      s = r.data.session;
+      s = await anonIn();
     }
     return s;
-  })();
+  })().catch(function () { return null; });
+
+  /* Session anonyme du visiteur : si elle échoue (réseau mobile, limite du service),
+     le catalogue reste lisible ; on réessaie au moment d'envoyer une demande. */
+  async function anonIn() {
+    for (var k = 0; k < 2; k++) {
+      try {
+        var r = await sb.auth.signInAnonymously();
+        if (!r.error && r.data && r.data.session) return r.data.session;
+      } catch (e) {}
+      await new Promise(function (ok) { setTimeout(ok, 800); });
+    }
+    return null;
+  }
+  async function sess() {
+    var s = await ready;
+    if (!s && !gestion) { s = await anonIn(); if (s) ready = Promise.resolve(s); }
+    return s;
+  }
 
   /* ---------- base de données (même forme que l'API des artefacts) ---------- */
   function snapDoc(id, data) { return { id: id, exists: !!data, data: function () { return data || undefined; } }; }
@@ -191,8 +207,8 @@
 
   /* ---------- utilisateur ---------- */
   var user = {
-    id: async function () { var s = await ready; return s ? s.user.id : null; },
-    can: async function () { var s = await ready; return !!s; },
+    id: async function () { var s = await sess(); return s ? s.user.id : null; },
+    can: async function () { var s = await sess(); return !!s; },
     signOut: async function () { await sb.auth.signOut(); location.reload(); }
   };
 
