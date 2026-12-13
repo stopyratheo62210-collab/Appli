@@ -15,6 +15,14 @@
     try { history.replaceState(null, '', location.pathname + location.search + '#espace-client'); } catch (_) { location.hash = 'espace-client'; }
   }
 
+  // Mesure d'audience sans cookie (côté public seulement) : un total de visites par jour + Vercel Web Analytics
+  if (!gestion && !navigator.webdriver) {
+    setTimeout(function () { sb.rpc('compter_visite').then(function () {}, function () {}); }, 1500);
+    window.va = window.va || function () { (window.vaq = window.vaq || []).push(arguments); };
+    var va = document.createElement('script'); va.defer = true; va.src = '/_vercel/insights/script.js'; document.head.appendChild(va);
+  }
+  if (gestion) window.__visites = function (depuis) { return sb.rpc('stats_visites', { depuis: depuis }); };
+
   // Sur /gestion : titre et icône d'écran d'accueil propres à la gestion, pas d'indexation Google
   if (gestion) {
     document.title = 'Artois Loc · Gestion';

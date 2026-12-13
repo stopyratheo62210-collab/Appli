@@ -90,3 +90,20 @@ create table if not exists public.acceptations(
   recorded_at timestamptz not null default now()
 );
 alter table public.acceptations enable row level security;
+
+-- Compteur de visites anonyme (un total par jour, sans cookie ni identifiant)
+create table if not exists public.visites (jour date primary key, n integer not null default 0);
+alter table public.visites enable row level security;
+create or replace function public.compter_visite() returns void
+language sql volatile security definer set search_path = public as $$
+  insert into public.visites (jour, n) values ((now() at time zone 'Europe/Paris')::date, 1)
+  on conflict (jour) do update set n = least(public.visites.n + 1, 1000000);
+$$;
+create or replace function public.stats_visites(depuis date) returns table (jour date, n integer)
+language sql stable security definer set search_path = public as $$
+  select v.jour, v.n from public.visites v where public.is_admin() and v.jour >= depuis order by v.jour;
+$$;
+revoke all on function public.compter_visite() from public;
+revoke all on function public.stats_visites(date) from public;
+grant execute on function public.compter_visite() to anon, authenticated;
+grant execute on function public.stats_visites(date) to authenticated;
