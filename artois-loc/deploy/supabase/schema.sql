@@ -107,3 +107,4 @@ revoke all on function public.compter_visite() from public;
 revoke all on function public.stats_visites(date) from public;
 grant execute on function public.compter_visite() to anon, authenticated;
 grant execute on function public.stats_visites(date) to authenticated;
+revoke execute on function public.stats_visites(date) from anon;
