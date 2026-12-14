@@ -44,18 +44,25 @@ create policy docs_read on public.docs for select using (
   or (col = 'demandes' and id = auth.uid()::text)
 );
 
+-- Réservations en ligne ouvertes ? (interrupteur Gestion › Menu, publié dans public/catalogue). Fermées par défaut.
+create or replace function public.resa_ouvertes() returns boolean
+language sql stable security definer set search_path = public as $$
+  select coalesce((select (data->>'ouvert')::boolean from public.docs where col = 'public' and id = 'catalogue'), false)
+$$;
+grant execute on function public.resa_ouvertes() to anon, authenticated;
+
 -- Un visiteur ne peut écrire que SA demande et SA réservation (document à son identifiant), de taille limitée
 drop policy if exists docs_insert on public.docs;
 create policy docs_insert on public.docs for insert with check (
   public.is_admin()
-  or (col in ('demandes', 'resas') and id = auth.uid()::text and pg_column_size(data) < 60000)
+  or (col in ('demandes', 'resas') and id = auth.uid()::text and pg_column_size(data) < 60000 and public.resa_ouvertes())
 );
 drop policy if exists docs_update on public.docs;
 create policy docs_update on public.docs for update using (
   public.is_admin() or (col in ('demandes', 'resas') and id = auth.uid()::text)
 ) with check (
   public.is_admin()
-  or (col in ('demandes', 'resas') and id = auth.uid()::text and pg_column_size(data) < 60000)
+  or (col in ('demandes', 'resas') and id = auth.uid()::text and pg_column_size(data) < 60000 and public.resa_ouvertes())
 );
 drop policy if exists docs_delete on public.docs;
 create policy docs_delete on public.docs for delete using (public.is_admin());
