@@ -51,6 +51,16 @@ import re
 h=re.sub(r'<title>[^<]*</title>','<title>Artois Loc · Gestion</title>',h,1)
 open('dist/gestion.html','w',encoding='utf-8').write(h)
 PYG
+# Version du site : la gestion compare avec /version.txt et se recharge toute seule après une mise en ligne
+V=$(cat dist/index.html shim.js | sha1sum | cut -c1-12)
+echo "$V" > dist/version.txt
+python3 - "$V" <<'PYV'
+import sys
+f='dist/gestion.html';h=open(f,encoding='utf-8').read()
+assert '<script src="/shim.js">' in h
+h=h.replace('<script src="/shim.js">','<script>window.__V="'+sys.argv[1]+'"</script>\n<script src="/shim.js">',1)
+open(f,'w',encoding='utf-8').write(h)
+PYV
 # Images lourdes allégées (copie dans dist seulement)
 python3 - <<'PY2'
 import glob,os

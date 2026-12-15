@@ -77,6 +77,42 @@
     }, 0);
   });
 
+  /* Gestion : rechargement automatique quand une nouvelle version est mise en ligne. */
+  if (gestion && window.__V) (function () {
+    var pending = false;
+    function busy() {
+      var a = document.activeElement, t = a && a.tagName;
+      if (t === 'INPUT' || t === 'TEXTAREA' || t === 'SELECT') return true;
+      try { if (typeof dirty !== 'undefined' && dirty) return true; } catch (_) {}
+      return !!document.querySelector('dialog[open]');
+    }
+    function banner() {
+      if (document.getElementById('vNew')) return;
+      var d = document.createElement('div');
+      d.id = 'vNew';
+      d.setAttribute('role', 'status');
+      d.style.cssText = 'position:fixed;left:12px;right:12px;top:12px;z-index:9999;background:#1f2329;color:#fff;border-radius:12px;padding:12px 14px;display:flex;gap:12px;align-items:center;justify-content:space-between;font:600 15px Barlow,sans-serif;box-shadow:0 8px 24px rgba(0,0,0,.25)';
+      d.innerHTML = '<span>Nouvelle version de la gestion disponible.</span><button type="button" style="background:#fe6901;color:#fff;border:0;border-radius:99px;padding:8px 14px;font:700 14px Barlow,sans-serif;cursor:pointer">Recharger</button>';
+      d.querySelector('button').onclick = function () { location.reload(); };
+      document.body.appendChild(d);
+    }
+    async function check() {
+      try {
+        if (!pending) {
+          var r = await fetch('/version.txt', { cache: 'no-store' });
+          if (!r.ok) return;
+          var v = (await r.text()).trim();
+          if (!v || v === window.__V) return;
+          pending = true;
+        }
+        if (busy()) banner(); else location.reload();
+      } catch (_) {}
+    }
+    setInterval(check, 60000);
+    document.addEventListener('visibilitychange', function () { if (!document.hidden) check(); });
+    window.addEventListener('focus', check);
+  })();
+
   var ready = (async function () {
     var s = (await sb.auth.getSession()).data.session;
     var anon = s && s.user && s.user.is_anonymous;
