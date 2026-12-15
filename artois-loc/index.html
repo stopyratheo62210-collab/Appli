@@ -1312,6 +1312,7 @@ function priceFor(i,a,b,n){if(i.vente)return{t:(+i.prixJour||0)*qOf(i),lab:'Vent
 const fxTxt=i=>[i.prixWE?'Week-end '+eur(i.prixWE):'',i.prixSem?'Semaine '+eur(i.prixSem):'',i.prixMois&&i.prixJour?'Mois '+eur(i.prixMois):''].filter(Boolean).join(' · ');
 /* Fiches techniques (source : mails de Cédric du 03/12/2026). Reliées au matériel par son nom. */
 const SPECS=[
+ {re:/ridgid|camera d.?inspection|ca.?300/,img:'img/camera-ridgid-ca300.jpg',mod:'Caméra d\'inspection RIDGID micro CA-300',c:[]},
  {re:/vestiaire/,img:'img/vestiaire-6-casiers.jpg',mod:'Vestiaire métallique 6 casiers',c:[['Casiers','6 (2 rangées de 3)']]},
  {re:/dome disco|winter party/,img:'img/dome-disco-winter-party.jpg',mod:'Dôme disco gonflable « Party »',c:[]},
  {re:/tente araignee/,img:'img/tente-araignee.jpg',mod:'Tente araignée gonflable rouge et jaune',c:[]},
