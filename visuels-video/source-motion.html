@@ -21,6 +21,8 @@ html,body{width:1080px;height:1920px;overflow:hidden;background:#f5f5f7;font-fam
 .p.f img{width:100%;height:700px;max-width:none;max-height:none;object-fit:cover}
 .p span{margin-top:34px;font:700 50px B;letter-spacing:-1px;padding:0 40px}
 .p small{font:500 34px B;color:#86868b;margin-top:8px}
+.p em{font:800 34px B;font-style:normal;color:#fe6901;letter-spacing:4px;text-transform:uppercase;margin-top:34px}
+.p em+span{margin-top:6px;text-align:center}
 #dots{position:absolute;top:1510px;left:0;right:0;display:flex;justify-content:center;gap:16px}
 #dots i{width:14px;height:14px;border-radius:99px;background:#d2d2d7}
 #dots i.on{background:#fe6901;width:40px}
@@ -46,7 +48,7 @@ html,body{width:1080px;height:1920px;overflow:hidden;background:#f5f5f7;font-fam
 </style></head><body>
 <div class="s c" id="s1"><img id="logo1" src="file:///home/user/Appli/artois-loc/logo.png"><p id="tag1">Tout se loue. <span class="o">Tout simplement.</span></p></div>
 <div class="s c" id="s2"><p class="big"><span class="l">Le bon</span><span class="l">matériel.</span><span class="l">Au bon</span><span class="l">moment.</span><span class="l o">Près de chez vous.</span></p></div>
-<div class="s" id="s3"><p id="cap3">Pour vos travaux, vos fêtes, vos projets<b>Un large choix.</b></p><div id="prods"></div><div id="dots"></div></div>
+<div class="s" id="s3"><p id="cap3">Les grandes marques des pros<b>Du vrai matériel pro.</b></p><div id="prods"></div><div id="dots"></div></div>
 <div class="s" id="s4"><div id="cap4"><h2>Tout le catalogue<br>dans votre poche.</h2><p id="sub4"></p></div><div id="phone"><div id="scr">
 <img id="i1" src="file:///tmp/claude-0/-home-user-Appli/7cd669de-7650-5e2f-b7c5-b7b41e9476ec/scratchpad/motion/s1-home.png"><img id="i2" src="file:///tmp/claude-0/-home-user-Appli/7cd669de-7650-5e2f-b7c5-b7b41e9476ec/scratchpad/motion/s2-cat.png"><img id="i3" src="file:///tmp/claude-0/-home-user-Appli/7cd669de-7650-5e2f-b7c5-b7b41e9476ec/scratchpad/motion/s3-fiche.png"><img id="i4" src="file:///tmp/claude-0/-home-user-Appli/7cd669de-7650-5e2f-b7c5-b7b41e9476ec/scratchpad/motion/s4-cal.png"></div></div></div>
 <div class="s c" id="s5"><h2>Simple.<br><span class="o">Vraiment.</span></h2>
@@ -56,9 +58,9 @@ html,body{width:1080px;height:1920px;overflow:hidden;background:#f5f5f7;font-fam
 </div>
 <div class="s c" id="s6"><div id="logo6w"><img src="file:///home/user/Appli/artois-loc/logo.png"></div><div id="url">www.artoisloc.fr</div><p id="where">Location de matériel · Avion (62)</p></div>
 <script>
-const P=[['numatic-ned900','Aspirateur Numatic NED900','Nettoyage de chantier'],['echafaudage-hailo','Échafaudage aluminium','Travaux en hauteur'],['perceuse-worx','Perceuse à percussion WORX','Outillage'],['scie-onglet','Scie à onglet radiale','Outillage'],['vaporetto','Nettoyeur vapeur Vaporetto','Nettoyage'],['laser-dexter','Niveau laser 3D','Mesure'],['dome-disco-winter-party','Dôme disco gonflable','Fêtes',1],['glace-ninja','Machine à glace Ninja','Événementiel'],['vestiaire-6-casiers','Vestiaire 6 casiers','Chantier']];
+const P=[['numatic-ned900','Aspirateur de chantier NED900','Numatic'],['echafaudage-duarib-teletower','Échafaudage Teletower','Duarib'],['carotteuse-husqvarna-dm340','Carotteuse DM 340','Husqvarna'],['plaque-vibrante-husqvarna-lf75','Plaque vibrante LF 75','Husqvarna'],['scie-sol-norton-clipper-cs401','Scie de sol CS401','Norton Clipper'],['coupe-carreaux-rubi-tx1200','Coupe-carreaux TX-1200','Rubi'],['groupe-sdmo-perform-3000','Groupe électrogène Perform 3000','SDMO'],['camera-ridgid-ca300','Caméra d\'inspection CA-300','Ridgid'],['dome-disco-winter-party','Dôme disco gonflable','Pour vos fêtes',1]];
 const A='file:///home/user/Appli/artois-loc/img/';
-document.getElementById('prods').innerHTML=P.map((p,k)=>'<div class="p'+(p[3]?' f':'')+'" id="p'+k+'"><img src="'+A+p[0]+'.jpg"><span>'+p[1]+'</span><small>'+p[2]+'</small></div>').join('');
+document.getElementById('prods').innerHTML=P.map((p,k)=>'<div class="p'+(p[3]?' f':'')+'" id="p'+k+'"><img src="'+A+p[0]+'.jpg"><em>'+p[2]+'</em><span>'+p[1]+'</span></div>').join('');
 document.getElementById('dots').innerHTML=P.map((p,k)=>'<i id="d'+k+'"></i>').join('');
 const $=id=>document.getElementById(id);
 const cl=x=>Math.max(0,Math.min(1,x)),E=x=>{x=cl(x);return 1-Math.pow(1-x,3)},EI=x=>{x=cl(x);return x<.5?4*x*x*x:1-Math.pow(-2*x+2,3)/2};
