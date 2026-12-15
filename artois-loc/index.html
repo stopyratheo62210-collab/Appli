@@ -1291,7 +1291,10 @@ const wI=k=>'<svg class="wi" viewBox="0 0 24 24" aria-hidden="true">'+(WIC[k]||W
 /* Réservations en ligne (collection partagée « resas » : ni nom ni téléphone, seulement matériel + dates). */
 const resaList=()=>resas.flatMap(d=>(d.list||[]).map(x=>({...x,doc:d.id})));
 const resaRanges=id=>resaList().filter(x=>x.r>=today()&&(x.items||[]).includes(id)).map(x=>({d:x.d,dh:'',r:x.r,rh:''}));
+const GROUPER=false;
 const catIt=()=>{const raw=(catDoc?.items||[]).map(i=>{const x=resaRanges(i.id);return x.length?{...i,busy:[...(i.busy||[]),...x].sort((a,b)=>a.d.localeCompare(b.d))}:i});
+  /* Chaque exemplaire a sa propre annonce (n°1, n°2…) : pas de regroupement. */
+  if(!GROUPER)return raw;
   const out=[],G=new Map();for(const i of raw){const g=i.grp&&G.get(i.grp);if(g){g.units.push(i);continue}if(i.grp){const n={...i,units:[i]};G.set(i.grp,n);out.push(n)}else out.push(i)}
   return out.map(i=>!i.units?i:i.units.length<2?i.units[0]:{...i,nom:i.nom.replace(/\s+n°\s*\d+$/i,''),qty:i.units.length,busy:[],etat:i.units.some(u=>u.etat!=='En panne')?'Disponible':'En panne'})};
 /* Jours pris d'une annonce groupée : seulement ceux où toutes les machines sont prises. */
