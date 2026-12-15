@@ -635,10 +635,10 @@ let migOn=false;async function migr(){const K='2026-12-03-scies',K3='2026-12-03-
       if(!by('scie-rubi-dc250-2'))await save('parc','scie-rubi-dc250-2',{nom:(r.nom||'').replace(/\s+n°\s*\d+$/,'')+' n°2',cat:r.cat,valeur:+r.valeur||0,prixJour:+r.prixJour||0,caution:+r.caution||0,etat:'Disponible',etatAttendu:''})}}
     /* 15/12/2026 : on retire « Winter » du nom des dômes disco. */
     for(const id of ['dome-disco-winter-party-1','dome-disco-winter-party-2']){const d=by(id);if(d&&/winter\s*/i.test(d.nom||''))await patch('parc',id,{nom:d.nom.replace(/\s*winter\s*/i,' ').replace(/\s+/g,' ').trim()})}
-    /* 15/12/2026 : « industriels » et « professionnels » sont les mêmes Numatic NED900, 5 au total (vérifié sur vidéo). 19 €/jour, caution 300 €. */
+    /* 15/12/2026 : « industriels » et « professionnels » sont les mêmes Numatic NED900, 5 au total (vérifié sur vidéo). 15 €/jour, caution 300 €. */
     if(!(regl.migr||[]).includes(K18)){
-      for(const n of [1,2,3]){const d=by('aspi-numatic-ind-'+n);if(d&&/industriel/i.test(d.nom||''))await patch('parc',d.id,{nom:'Aspirateur Numatic NED900 n°'+n})}
-      for(const [id,n] of [['aspi-numatic-pro-1',4],['aspi-numatic-pro-2',5]]){const d=by(id);if(d&&/professionnel/i.test(d.nom||''))await patch('parc',id,{nom:'Aspirateur Numatic NED900 n°'+n,prixJour:19,caution:300})}
+      for(const n of [1,2,3]){const d=by('aspi-numatic-ind-'+n);if(d&&/industriel/i.test(d.nom||''))await patch('parc',d.id,{nom:'Aspirateur Numatic NED900 n°'+n,prixJour:15,caution:300})}
+      for(const [id,n] of [['aspi-numatic-pro-1',4],['aspi-numatic-pro-2',5]]){const d=by(id);if(d&&/professionnel/i.test(d.nom||''))await patch('parc',id,{nom:'Aspirateur Numatic NED900 n°'+n,prixJour:15,caution:300})}
       const d6=by('aspi-numatic-pro-3');if(d6&&/professionnel/i.test(d6.nom||'')&&!locs.some(l=>JSON.stringify(l).includes('aspi-numatic-pro-3')))await del('parc','aspi-numatic-pro-3')}
     /* 15/12/2026 : 2 vestiaires métalliques 6 casiers, loués au mois (30 €). */
     for(const n of [1,2])if(!by('vestiaire-6-casiers-'+n))await save('parc','vestiaire-6-casiers-'+n,{nom:'Vestiaire métallique 6 casiers n°'+n,cat:'BTP',valeur:0,prixJour:0,prixMois:30,caution:0,etat:'Disponible',etatAttendu:''});
