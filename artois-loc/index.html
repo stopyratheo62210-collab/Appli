@@ -647,8 +647,8 @@ let migOn=false;async function migr(){const K='2026-12-03-scies',K3='2026-12-03-
     if(!(regl.migr||[]).includes(K21)){const c=by('carotteuse');if(c&&c.nom==='Carotteuse'&&by('carotteuse-dm340')&&!locs.some(l=>JSON.stringify(l).includes('"carotteuse"')))await del('parc','carotteuse')}
     if(!(regl.migr||[]).includes(K22)){const t=by('tente-araignee-gonflable');if(t&&t.cat==='Événementiel')await patch('parc','tente-araignee-gonflable',{cat:'Jeux gonflables'})}
     if(!(regl.migr||[]).includes(K23))for(const [id,n] of [['outillage-makita','Outillage Makita'],['perforateur-makita','Perforateur Makita']]){const d=by(id);if(d&&d.nom===n&&!locs.some(l=>JSON.stringify(l).includes('"'+id+'"')))await del('parc',id)}
-    /* 16/12/2026 : la rainureuse est une rainureuse murale FB50V, en 2 exemplaires. */
-    if(!(regl.migr||[]).includes(K24)){const r=by('rainureuse-baier');if(r){if(r.nom==='Rainureuse Baier')await patch('parc',r.id,{nom:'Rainureuse murale FB50V n°1'});if(!by('rainureuse-fb50v-2'))await save('parc','rainureuse-fb50v-2',{nom:'Rainureuse murale FB50V n°2',cat:r.cat,valeur:+r.valeur||0,prixJour:+r.prixJour||0,caution:+r.caution||0,etat:'Disponible',etatAttendu:''})}}
+    /* 16/12/2026 : la rainureuse est une rainureuse murale FB50V, en 3 exemplaires. */
+    if(!(regl.migr||[]).includes(K24)){const r=by('rainureuse-baier');if(r){if(r.nom==='Rainureuse Baier')await patch('parc',r.id,{nom:'Rainureuse murale FB50V n°1'});for(const k of [2,3])if(!by('rainureuse-fb50v-'+k))await save('parc','rainureuse-fb50v-'+k,{nom:'Rainureuse murale FB50V n°'+k,cat:r.cat,valeur:+r.valeur||0,prixJour:+r.prixJour||0,caution:+r.caution||0,etat:'Disponible',etatAttendu:''})}}
     /* 09/12/2026 : caution selon le prix/jour, seulement pour le matériel loué dont la caution est encore à 0 €. */
     const cauOf=pj=>pj>=55?1000:pj>=45?800:pj>=35?500:pj>=19?300:150;
     for(const p of parc.filter(x=>!x.vente&&!+x.caution&&+x.prixJour>0))await patch('parc',p.id,{caution:cauOf(+p.prixJour)});
