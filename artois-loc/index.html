@@ -647,8 +647,8 @@ let migOn=false;async function migr(){const K='2026-12-03-scies',K3='2026-12-03-
     if(!(regl.migr||[]).includes(K21)){const c=by('carotteuse');if(c&&c.nom==='Carotteuse'&&by('carotteuse-dm340')&&!locs.some(l=>JSON.stringify(l).includes('"carotteuse"')))await del('parc','carotteuse')}
     if(!(regl.migr||[]).includes(K22)){const t=by('tente-araignee-gonflable');if(t&&t.cat==='Événementiel')await patch('parc','tente-araignee-gonflable',{cat:'Jeux gonflables'})}
     if(!(regl.migr||[]).includes(K23))for(const [id,n] of [['outillage-makita','Outillage Makita'],['perforateur-makita','Perforateur Makita']]){const d=by(id);if(d&&d.nom===n&&!locs.some(l=>JSON.stringify(l).includes('"'+id+'"')))await del('parc',id)}
-    /* 16/12/2026 : la rainureuse est une FB 50 V, en 2 exemplaires. */
-    if(!(regl.migr||[]).includes(K24)){const r=by('rainureuse-baier');if(r){if(r.nom==='Rainureuse Baier')await patch('parc',r.id,{nom:'Rainureuse FB 50 V n°1'});if(!by('rainureuse-fb50v-2'))await save('parc','rainureuse-fb50v-2',{nom:'Rainureuse FB 50 V n°2',cat:r.cat,valeur:+r.valeur||0,prixJour:+r.prixJour||0,caution:+r.caution||0,etat:'Disponible',etatAttendu:''})}}
+    /* 16/12/2026 : la rainureuse est une rainureuse murale FB50V, en 2 exemplaires. */
+    if(!(regl.migr||[]).includes(K24)){const r=by('rainureuse-baier');if(r){if(r.nom==='Rainureuse Baier')await patch('parc',r.id,{nom:'Rainureuse murale FB50V n°1'});if(!by('rainureuse-fb50v-2'))await save('parc','rainureuse-fb50v-2',{nom:'Rainureuse murale FB50V n°2',cat:r.cat,valeur:+r.valeur||0,prixJour:+r.prixJour||0,caution:+r.caution||0,etat:'Disponible',etatAttendu:''})}}
     /* 09/12/2026 : caution selon le prix/jour, seulement pour le matériel loué dont la caution est encore à 0 €. */
     const cauOf=pj=>pj>=55?1000:pj>=45?800:pj>=35?500:pj>=19?300:150;
     for(const p of parc.filter(x=>!x.vente&&!+x.caution&&+x.prixJour>0))await patch('parc',p.id,{caution:cauOf(+p.prixJour)});
@@ -1353,7 +1353,7 @@ const SPECS=[
  {re:/dc.?250/,img:false,mod:'Scie à carrelage Rubi DC-250 1200 Zero Dust',txt:'Scie à tête mobile pour carreaux grand format, avec système anti-poussière.',c:[['Disque','Ø 250 mm']]},
  {re:/bo ?6030/,img:'img/ponceuse-makita-bo6030.jpg',mod:'Ponceuse excentrique Makita BO6030',txt:'Vitesse variable, avec sac à poussière.',c:[['Puissance','310 W'],['Plateau','Ø 150 mm']]},
  {re:/scorpion|parquet/,img:false,mod:'Ponceuse à parquet Kunzle & Tasin Scorpion · 230 V',txt:'Ponceuse à tambour pour rénover un parquet.',c:[['Tambour','200 mm'],['Alimentation','230 V']]},
- {re:/baier|fb ?50/,img:'img/rainureuse-fb50v.jpg',mod:'Rainureuse FB 50 V · 230 V',txt:'Pour faire les saignées d\'électricité et de plomberie dans les murs.',c:[['Alimentation','230 V']]},
+ {re:/baier|fb ?50/,img:'img/rainureuse-fb50v.jpg',mod:'Rainureuse murale FB50V · 230 V',txt:'Pour faire les saignées d\'électricité et de plomberie dans les murs.',c:[['Largeur de saignée','44 mm'],['Alimentation','230 V']]},
  {re:/marteau.?piqueur/,img:false,mod:'Marteau-piqueur électrique Makita 19 J · 230 V',txt:'Pour démolir carrelage, chape et maçonnerie.',c:[['Alimentation','230 V'],['Énergie de frappe','19 J']]},
  {re:/chauffage gaz/,img:false,mod:'Canon à chaleur propane 50 kW',txt:'Pour chauffer un chantier ou un local.',c:[['Énergie','Propane (230 V pour la ventilation)'],['Puissance','50 kW']]},
  {re:/dm ?340/,img:false,mod:'Carotteuse électrique Husqvarna DM 340 sur colonne',txt:'Pour carotter béton et maçonnerie.',c:[['Diamètre','jusqu\'à 400 mm']]},
