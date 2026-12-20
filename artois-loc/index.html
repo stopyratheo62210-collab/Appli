@@ -418,11 +418,22 @@ body.cm #banner:empty{display:none}
  .w-drawer.open{max-height:520px;padding-top:8px;padding-bottom:16px;border-top:1px solid var(--line)}
  .w-drawer button:not(.b){display:flex;justify-content:space-between;align-items:center;background:none;border:0;border-bottom:1px solid var(--line);padding:14px 4px;font:700 18px Barlow,sans-serif;color:var(--ink);cursor:pointer}.w-drawer button[aria-current=page]{color:var(--o)}.w-drawer button .wi{color:var(--o)}.w-drawer .b{margin-top:10px}
  .w-cats{grid-template-columns:repeat(3,minmax(0,1fr))}.w-how,.w-duo{grid-template-columns:1fr}.w-fti{grid-template-columns:1fr 1fr}.w-simw{grid-template-columns:1fr}.w-tot{position:sticky;top:auto;bottom:12px}}
+/* cartes catégories v2 (diagonale) */
+.w-cat{flex-direction:row;align-items:stretch;min-height:150px;border-radius:20px}
+.w-cats{grid-template-columns:repeat(3,minmax(0,1fr))}.w-cat .w-ph{flex:0 0 48%;aspect-ratio:auto;background:#fff;isolation:isolate}
+.w-cat .w-ph:before{content:"";position:absolute;inset:0;background:linear-gradient(112deg,#23282b 0 30%,var(--o) 30% 34%,transparent 34%);z-index:0}
+.w-cat .w-ph img{position:relative;z-index:1;mix-blend-mode:multiply;padding:6px 2px 6px 10px;object-position:center;filter:contrast(1.04) brightness(1.03)}
+.w-cat .w-catb{flex:1;min-width:0;justify-content:center;padding:14px 12px 56px 14px;gap:6px}
+.w-cat .w-catb b{font:800 21px/1.1 Barlow,sans-serif;overflow-wrap:anywhere}
+.w-cat .w-catb small{font-size:15px;line-height:1.35}
+.w-cat i{display:grid!important;background:#f1f1f1;color:var(--ink);width:38px;height:38px;right:12px;bottom:12px}
+.w-cat:hover i{background:var(--o);color:#fff}
 /* mobile */
 @media(max-width:640px){.w-dl{display:none}.w-dev{padding:0 14px!important}.w-hda .w-ib[data-sp="produits"]{display:none}.w-fh{width:42px;height:42px}
  .w-hero{background-size:cover;background-position:78% 45%;padding:44px 0 86px}.w-hero:before{background:linear-gradient(180deg,rgba(12,12,14,.3),rgba(12,12,14,.55) 45%,rgba(12,12,14,.8) 85%)}.w-trust{gap:10px;margin-top:24px;font-size:14px}.w-hb .b{flex:1 1 100%}
  .w-sw{margin-top:-48px}.w-search{padding:6px 6px 6px 14px;border-radius:14px}.w-search input{font-size:16px}.w-search .b{min-height:44px;width:48px;padding:0!important}.w-search .b span{display:none}.w-search .b .wi{display:block!important}
  .w-cats{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}.w-catb{padding:10px 12px 12px}.w-catb b{font-size:16px}.w-cat i{display:none}
+ .w-cats{grid-template-columns:repeat(2,minmax(0,1fr))}.w-cat{min-height:130px;border-radius:16px}.w-cat .w-ph{flex-basis:41%}.w-cat .w-catb{padding:12px 6px 44px 8px;gap:4px}.w-cat .w-catb b{font-size:14.5px;overflow-wrap:normal;hyphens:auto}.w-cat .w-catb small{font-size:12px}.w-cat i{width:32px;height:32px;right:8px;bottom:8px}.w-cat i .wi{width:15px;height:15px}
  .w-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}.w-cb{padding:10px 10px 12px}.w-cb h3{font-size:15px}.w-pr b{font-size:19px}.w-cta .b.p{font-size:13px;padding:0 8px}.w-stp{top:8px;left:8px;font-size:11px;padding:2px 8px}.w-sub{display:none}
  .w-steps,.w-why,.w-why3,.w-fi,.w-two,.w-filt{grid-template-columns:1fr}.w-pro{min-height:260px}
  .w-zone{min-height:0;padding:150px 0 18px}.w-zone img{width:100%;height:170px;-webkit-mask-image:linear-gradient(0deg,transparent,#000 45%);mask-image:linear-gradient(0deg,transparent,#000 45%)}
@@ -1470,7 +1481,7 @@ function wSug(){const E=$('#wSug');if(!E)return;const q=norm(wSq);if(q.length<2)
 function pHome(){const it=catIt(),[a,b]=catPer(),ok=it.filter(i=>catStatus(i,today(),today()).k==='ok'),real=catOf(),extra=real.filter(c=>!WCATS.some(x=>sameCat(x[0],c)));
   const cats=[...WCATS.map(x=>x[0]),...extra];
   const card=c=>{const L=it.filter(i=>sameCat(i.cat||'Divers',c)),pr=L.filter(i=>!i.vente).map(minRate).filter(Boolean),min=pr.length?Math.min(...pr):0,ph=catPhoto(c),rc=real.find(x=>sameCat(x,c))||c;
-    return '<'+(L.length?'button data-spcat="'+esc(rc)+'"':'div')+' class="w-cat rv'+(L.length?'':' soon')+'">'+media(ph,c)+'<span class="w-catb"><b>'+esc(c)+'</b><small>'+(L.length?L.length+' matériel'+(L.length>1?'s':'')+(min?' · dès '+eur(min)+'/j':''):'Bientôt disponible')+'</small></span>'+(L.length?'<i>'+wI('arrow')+'</i>':'')+'</'+(L.length?'button':'div')+'>'};
+    return '<'+(L.length?'button data-spcat="'+esc(rc)+'"':'div')+' class="w-cat rv'+(L.length?'':' soon')+'">'+media(ph,c)+'<span class="w-catb"><b>'+esc(c)+'</b><small>'+(L.length?'<span style="white-space:nowrap">'+L.length+' matériel'+(L.length>1?'s':'')+(min?' ·':'')+'</span>'+(min?'<br>dès '+eur(min):''):'Bientôt disponible')+'</small></span>'+(L.length?'<i>'+wI('arrow')+'</i>':'')+'</'+(L.length?'button':'div')+'>'};
   return '<section class="w-hero"><div class="w-in"><p class="w-badge">'+wI('pin')+'Location de matériel · '+esc(SITE.zone)+'</p><h1>Tout se loue,<br><em>tout simplement.</em></h1><p class="w-hl">Outillage, manutention, nettoyage, remorques, événementiel : louez à la journée, avec la disponibilité en direct.</p>'+
   '<div class="w-hb"><button class="b p" data-sp="produits">'+wI('search')+'Découvrir le matériel</button><button class="b w-gh" data-sp="devis">Mon panier</button></div>'+
   '<ul class="w-trust"><li>'+wI('shield')+'Matériel vérifié et entretenu</li><li>'+wI('bolt')+'Disponibilité en direct</li><li>'+wI('users')+'Particuliers &amp; professionnels</li></ul></div></section>'+
