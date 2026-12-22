@@ -27,3 +27,17 @@ Contrôle → fiche côté départ → certificat signé → documents remis au 
 - Ne jamais inventer un n° de série, une année ou un document : signaler ce qui manque.
 - Ne jamais refaire une plaque CE.
 - Chauffages gaz : contrôle par un professionnel du gaz avant location.
+
+## Décisions de Cédric (22/12/2026)
+- Les PDF des certificats sont corrigés uniquement par Cédric, en une fois. On ne les modifie pas de notre côté : on lui envoie les relevés.
+- Chariot Flex Gazelle : c'est un accessoire de la ponceuse girafe Flex. Une fiche de contrôle suffit, sans certificat.
+- Ponceuse Scorpion : la plaque ne donne que le code 0714204. Année : 2007.
+- Sovelor GP 50 MI : on garde « 06 » tant que l'année n'est pas confirmée.
+- Scie de sol : on l'appelle partout « Norton Clipper CS401 (Saint-Gobain) ».
+- Broyeur Troy-Bilt : pas de certificat, car il n'est pas à louer.
+- Échafaudage Teletower : il aura sa propre fiche de montage et de contrôle.
+- Si l'année ne figure pas sur la plaque, on écrit « non indiquée ». On ne la devine jamais.
+- Proposition en cours : un N° matériel par machine (AL-001, AL-002…), le même sur le certificat et sur l'autocollant.
+- Relevés à faire, avec une photo de chaque plaque :
+  - le n° de série de la scie Bosch GKS 85 S ;
+  - l'année des 3 Romus BS-5 K, de l'aspirateur Flex BF21L, du ventilateur Heylo Ace, de la scie iQ, de la scie de sol CS401 et des 3 Calorex.
