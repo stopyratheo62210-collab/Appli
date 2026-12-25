@@ -1,0 +1,12 @@
+ARTOIS LOC - MODULE CERTIFICATS DE CONFORMITE (22/12/2026)
+Pour la personne (ou le Claude) qui met le site en ligne.
+
+1. Partir de la page de gestion EN LIGNE (version cb8457c6ed99 verifiee le 22/12/2026, ou plus recente).
+   Ne jamais remettre en ligne la sauvegarde du 20/12.
+2. python3 appliquer.py gestion.html : 12 ajouts, chaque point d'insertion est controle.
+   Seule la page /gestion change. index.html, shim.js et la base ne changent pas.
+3. Changer window.__V et version.txt comme d'habitude, puis publier.
+4. Dans la gestion, connecte : Menu > Certificats de conformite > Charger le fichier de depart,
+   et choisir certificats-depart.json (fourni avec ce dossier, sans signature, avec les numeros de serie).
+NE JAMAIS deposer certificats-depart.json sur le site : il serait public.
+Donnees : reglages/certificats (machines, signatures) et champ certifs de chaque location.

@@ -51,8 +51,18 @@ import re
 h=re.sub(r'<title>[^<]*</title>','<title>Artois Loc · Gestion</title>',h,1)
 open('dist/gestion.html','w',encoding='utf-8').write(h)
 PYG
+# Module des certificats de conformité : ajouté à /gestion seulement (jamais au site public)
+python3 - <<'PYC'
+import json
+f='dist/gestion.html';h=open(f,encoding='utf-8').read()
+for a,b in json.load(open('certificats/patch.json',encoding='utf-8')):
+    assert h.count(a)==1, 'point d insertion certificats : '+a[:60]
+    h=h.replace(a,b,1)
+open(f,'w',encoding='utf-8').write(h)
+PYC
+[ ! -e dist/certificats-depart.json ] || { echo "certificats-depart.json ne doit jamais être publié"; exit 1; }
 # Version du site : la gestion compare avec /version.txt et se recharge toute seule après une mise en ligne
-V=$(cat dist/index.html shim.js | sha1sum | cut -c1-12)
+V=$(cat dist/index.html shim.js certificats/patch.json | sha1sum | cut -c1-12)
 echo "$V" > dist/version.txt
 python3 - "$V" <<'PYV'
 import sys
