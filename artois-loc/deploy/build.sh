@@ -7,6 +7,9 @@ SRC=..
 URL=$(sed -n "s/.*supabaseUrl: *'\([^']*\)'.*/\1/p" config.js)
 SITE=$(sed -n "s/.*siteUrl: *'\([^']*\)'.*/\1/p" config.js)
 [ -n "$URL" ] && [ -n "$SITE" ] || { echo "config.js incomplet"; exit 1; }
+# Conditions générales en PDF (jointes au contrat) : refaites à partir du texte de index.html
+if node -e "require('playwright')" 2>/dev/null; then node cgl-pdf.js >/dev/null; fi
+[ -f public/cgl-artois-loc-v2.2.pdf ] || { echo "Il manque public/cgl-artois-loc-v2.2.pdf (node cgl-pdf.js)"; exit 1; }
 rm -rf dist && mkdir -p dist
 cp -r "$SRC/img" dist/
 for f in hdf.txt logo-mail.jpg logo.png; do [ -f "$SRC/$f" ] && cp "$SRC/$f" dist/; done
