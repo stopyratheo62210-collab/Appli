@@ -1139,7 +1139,7 @@ function kMailHtml(l,photoCids,sigCid,extra){const C=l.contrat,br=t=>esc(t).repl
   let h='<div style="font-family:Arial,Helvetica,sans-serif;color:#18181a;max-width:600px"><img src="cid:att0" alt="Artois Loc" width="300" style="display:block;margin-bottom:12px">'+
   '<div style="border-top:5px solid #fe6901;padding-top:10px"><h2 style="margin:0 0 8px">Contrat de location n° '+esc(C.num)+'</h2><p>Bonjour '+esc(l.client?.nom)+',</p><p>Voici votre contrat de location, tel que vous l\'avez lu et signé. Les conditions générales de location (version '+esc(C.cgl)+') sont jointes en PDF. Gardez cet e-mail.</p>'+
   '<div style="font-size:14px;line-height:1.55;border:1px solid #ddd;border-radius:8px;padding:12px 14px">'+br(C.texte)+(sigCid?'<p style="margin:12px 0 4px;color:#555;font-size:13px">Signature du client :</p><img src="cid:'+sigCid+'" width="220" alt="Signature du client">':'')+'</div>'+
-  '<p style="color:#777;font-size:12px">Signé le '+esc(new Date(C.signeLe).toLocaleString('fr-FR'))+' · conditions générales version '+esc(C.cgl)+' · empreinte SHA-256 : '+esc(C.sha256)+'</p>';
+  '<p style="color:#777;font-size:12px;word-break:break-all">Signé le '+esc(new Date(C.signeLe).toLocaleString('fr-FR'))+' · conditions générales version '+esc(C.cgl)+' · empreinte SHA-256 : '+esc(C.sha256)+'</p>';
   if(kRetr(l))h+='<div style="font-size:14px;line-height:1.5;border:1px dashed #999;border-radius:8px;padding:12px 14px;margin-top:14px">'+br(RETRACT_TXT)+'</div>';
   if(photoCids.length)h+='<h3 style="margin:18px 0 6px">Photos au départ</h3>'+photoCids.map(c=>'<img src="cid:'+c+'" width="280" style="margin:0 6px 6px 0;border-radius:6px">').join('');
   if(extra)h+='<p style="color:#555;font-size:13px">'+extra+'</p>';
