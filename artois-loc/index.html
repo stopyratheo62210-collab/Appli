@@ -1033,7 +1033,7 @@ const kQ=()=>document.querySelector('input[name=sQ]:checked')?.value||'';
 const kSel=()=>{const f=$('#fSortie');if(!f)return[];const ids=[...f.querySelectorAll('input[name=it]:checked')].map(i=>i.value);return parc.filter(p=>ids.includes(p.id))};
 const kSerial=id=>{const s=document.getElementById('cfs-'+id);if(!s||typeof certC==='undefined')return'';const m=(certC.machines||[]).find(x=>x.id===s.value);return m&&m.num||''};
 const kNum=()=>{const y=String(new Date().getFullYear()),n=locs.map(l=>l.contrat?.num||'').filter(x=>x.startsWith(y+'-')).map(x=>+x.split('-')[1]||0);return y+'-'+String(1+Math.max(0,...n)).padStart(4,'0')};
-const kDH=d=>d.toLocaleDateString('fr-FR')+' à '+d.toLocaleTimeString('fr-FR',{hour:'2-digit',minute:'2-digit'});
+const kDH=d=>d.toLocaleDateString('fr-FR')+' à '+String(d.getHours()).padStart(2,'0')+'h'+String(d.getMinutes()).padStart(2,'0');
 const kMed=()=>{const m=LEGAL.mediateur||{};return[m.nom,m.adresse,m.site].filter(Boolean).join(', ')};
 const kItem=id=>({notice:!!kNP[id]?.n,pochette:!!kNP[id]?.p,serie:kSerial(id)});
 function kOpts(){return '<fieldset><legend>Livraison, options et frais</legend>'+
