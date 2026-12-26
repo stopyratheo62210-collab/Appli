@@ -1504,7 +1504,7 @@ function priceFor(i,a,b,n){if(i.vente)return{t:(+i.prixJour||0)*qOf(i),lab:'Vent
   if(sm){const w=Math.floor(n/7),r=n%7,x=w*sm+(r?(pj?Math.min(r*pj,sm):sm):0);if(x<t||(!pj&&!lab)){t=x;lab=w&&r&&r*pj<sm?(w>1?w+' semaines':'1 semaine')+' + '+r+' j':(w>1||(w&&r)?Math.ceil(n/7)+' semaines':'Forfait semaine')}}
   const pm=+i.prixMois||0;if(pm){const m=Math.ceil(n/30),x=m*pm;if(x<t||(!pj&&!lab)){t=x;lab=m>1?m+' mois':'Forfait mois'}}
   return{t:Math.round(t*100)/100,lab,ok:!!(pj||lab)}}
-const fxTxt=i=>[weOf(i)?'Week-end '+eur(weOf(i))+' le forfait':'',i.prixSem?'Semaine '+eur(i.prixSem):'',i.prixMois&&i.prixJour?'Mois '+eur(i.prixMois):''].filter(Boolean).join(' · ');
+const fxTxt=i=>[!i._noWE&&weOf(i)?'Week-end '+eur(weOf(i))+' le forfait':'',i.prixSem?'Semaine '+eur(i.prixSem):'',i.prixMois&&i.prixJour?'Mois '+eur(i.prixMois):''].filter(Boolean).join(' · ');
 /* Fiches techniques (source : mails de Cédric du 03/12/2026). Reliées au matériel par son nom. */
 const SPECS=[
  /* 26/12/2026 : détergents Nilfisk à la vente (mails de Cédric), photos Leroy Merlin indiquées par lui */
@@ -1608,7 +1608,7 @@ function siteGo(p){const h=p==='home'?'espace-client':'espace-client/'+p;try{if(
 function siteFromHash(){const m=location.hash.match(/^#espace-client(?:\/(.+))?$/);if(!m)return false;sp=m[1]?decodeURIComponent(m[1]):'home';return true}
 function wCard(i,a,b){const st=catStatus(i,a,b),inC=cart.includes(i.id),f='fiche-'+esc(i.id);
   return '<article class="w-card rv"><button class="w-open" data-sp="'+f+'" aria-label="Voir '+esc(i.nom)+'">'+media(itemPhoto(i),i.cat)+pill(st,'w-stp ')+'</button>'+favBtn(i)+'<div class="w-cb"><p class="w-cc">'+esc(catLab(i))+'</p><h3><button class="w-tl" data-sp="'+f+'">'+esc(i.nom)+'</button></h3>'+
-  '<div class="w-pr">'+(i.vente&&i.prixJour?'<b class="num">'+eur(i.prixJour)+'</b><span> l\'unité · à la vente</span>':i.prixJour?(minRate(i)<+i.prixJour?'<span class="w-des">dès </span>':'')+'<b class="num">'+eur(minRate(i))+'</b><span> / jour</span>':i.prixMois?'<b class="num">'+eur(i.prixMois)+'</b><span> / mois</span>':'<b>Sur devis</b>')+'</div>'+(fxTxt(i)?'<p class="w-fx">'+esc(fxTxt(i))+'</p>':'')+(st.sub?'<p class="w-sub">'+esc(st.sub)+'</p>':'')+
+  '<div class="w-pr">'+(i.vente&&i.prixJour?'<b class="num">'+eur(i.prixJour)+'</b><span> l\'unité · à la vente</span>':i.prixJour?(minRate(i)<+i.prixJour?'<span class="w-des">dès </span>':'')+'<b class="num">'+eur(minRate(i))+'</b><span> / jour</span>':i.prixMois?'<b class="num">'+eur(i.prixMois)+'</b><span> / mois</span>':'<b>Sur devis</b>')+'</div>'+(fxTxt({...i,prixWE:0,_noWE:1})?'<p class="w-fx">'+esc(fxTxt({...i,prixWE:0,_noWE:1}))+'</p>':'')+(st.sub?'<p class="w-sub">'+esc(st.sub)+'</p>':'')+
   '<div class="w-cta"><button class="b p sm" data-sp="'+f+'">Voir<span class="w-lg"> le matériel</span></button><button class="b sm w-add'+(inC?' on':'')+'" data-cart="'+esc(i.id)+'" aria-label="'+(inC?'Retirer du panier':'Ajouter au panier')+'" title="'+(inC?'Dans le panier':'Ajouter au panier')+'">'+wI(inC?'check':'cart')+'</button></div></div></article>'}
 const NAV=[['home','Accueil'],['produits','Matériel'],['simulateur','Simulateur'],['comment','Comment louer'],['contact','Contact']];
 function wHeader(){const n=cart.length,cur=sp.startsWith('fiche-')?'produits':sp==='devis'?'panier':sp;
