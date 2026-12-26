@@ -1500,7 +1500,7 @@ function priceDD(i,nj){const R=priceRows(i),sel=R[0],T=R.filter(r=>r.min),des=T.
 function minRate(i){const v=TIERS.map(([k])=>+i[k]).filter(x=>x>0);return v.length?Math.min(...v):0}
 function rateFor(i,n){let r=+i.prixJour||0;for(const[k,m]of TIERS)if(n>=m&&+i[k])r=+i[k];return r}
 function priceFor(i,a,b,n){if(i.vente)return{t:(+i.prixJour||0)*qOf(i),lab:'Vente',ok:!!+i.prixJour};const we=weOf(i),sm=+i.prixSem||0;n=n||Math.max(1,days(a,b)+1);const pj=rateFor(i,n);let t=pj*n,lab=pj&&pj!==(+i.prixJour||0)?'Tarif dégressif':'';
-  if(we&&a&&b&&new Date(a+'T12:00').getDay()===5&&days(a,b)>=1&&days(a,b)<=3&&(!pj||we<t)){t=we;lab='Forfait week-end'}
+  if(we&&a&&b&&(()=>{const d=new Date(a+'T12:00').getDay(),k=days(a,b);return(d===5&&k>=1&&k<=3)||(d===6&&k>=1&&k<=2)})()&&(!pj||we<t)){t=we;lab='Forfait week-end'}
   if(sm){const w=Math.floor(n/7),r=n%7,x=w*sm+(r?(pj?Math.min(r*pj,sm):sm):0);if(x<t||(!pj&&!lab)){t=x;lab=w&&r&&r*pj<sm?(w>1?w+' semaines':'1 semaine')+' + '+r+' j':(w>1||(w&&r)?Math.ceil(n/7)+' semaines':'Forfait semaine')}}
   const pm=+i.prixMois||0;if(pm){const m=Math.ceil(n/30),x=m*pm;if(x<t||(!pj&&!lab)){t=x;lab=m>1?m+' mois':'Forfait mois'}}
   return{t:Math.round(t*100)/100,lab,ok:!!(pj||lab)}}
