@@ -82,10 +82,10 @@ Deno.serve(async (req) => {
               (r.anticipation ? ' Vous avez demandé que la location commence avant la fin de ce délai : en cas de rétractation après le début de la location, la part correspondant à la période écoulée restera due, et le droit de rétractation ne pourra plus être exercé une fois la location entièrement exécutée.' : '') + '</p>' : '';
             await resend({ from: FROM(), to: [email], reply_to: TO, subject: 'Confirmation de votre réservation Artois Loc n° ' + ref,
               text: 'Bonjour ' + String(r.nom ?? '') + ',\n\nVotre réservation est confirmée.\n\n' + text(rc) +
-                '\n\nÀ apporter : une pièce d\'identité' + (part ? '' : ' et un extrait Kbis ou RNE') + ', le règlement et le dépôt de garantie.\nConditions générales de location : ' + SITE + '/#espace-client/cgl' +
+                '\n\nÀ apporter : une pièce d\'identité' + (part ? '' : ' et un extrait Kbis ou RNE') + ', le règlement et le dépôt de garantie.' + (r.mode === 'Livraison' ? '' : '\nRetrait possible la veille à partir de 17 h, sans supplément, pour les locations qui commencent du mardi au vendredi, si le matériel est disponible.') + '\nConditions générales de location : ' + SITE + '/#espace-client/cgl' +
                 (part ? '\nDroit de rétractation (14 jours) : ' + SITE + '/#espace-client/retractation' : '') + '\n\nArtois Loc',
               html: wrap('Votre réservation est confirmée', '<p>Bonjour ' + esc(r.nom) + ',</p><p>Merci pour votre réservation. En voici le récapitulatif :</p>' + table(rc) +
-                '<p><b>À apporter :</b> une pièce d\'identité' + (part ? '' : ' et un extrait Kbis ou RNE') + ', le règlement et le dépôt de garantie.</p>' + retr +
+                '<p><b>À apporter :</b> une pièce d\'identité' + (part ? '' : ' et un extrait Kbis ou RNE') + ', le règlement et le dépôt de garantie.</p>' + (r.mode === 'Livraison' ? '' : '<p>Retrait possible la veille à partir de 17 h, sans supplément, pour les locations qui commencent du mardi au vendredi, si le matériel est disponible.</p>') + retr +
                 '<p>Documents : <a href="' + SITE + '/#espace-client/cgl">conditions générales de location</a> · <a href="' + SITE + '/#espace-client/annulation">politique d\'annulation</a> · <a href="' + SITE + '/#espace-client/confidentialite">confidentialité</a>.</p>') });
           }
         }

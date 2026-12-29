@@ -1,4 +1,4 @@
-// Fabrique public/cgl-artois-loc-v2.2.pdf à partir du texte CGL22 et de l'objet LEGAL de index.html :
+// Fabrique public/cgl-artois-loc-v2.3.pdf à partir du texte CGL22 et de l'objet LEGAL de index.html :
 // le PDF joint au contrat est donc exactement le texte affiché sur le site. Usage : node cgl-pdf.js
 const fs=require('fs'),path=require('path');
 const src=fs.readFileSync(path.join(__dirname,'..','index.html'),'utf8');
