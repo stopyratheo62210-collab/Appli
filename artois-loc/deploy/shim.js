@@ -11,7 +11,8 @@
   var path = location.pathname.replace(/\/+$/, '');
   var gestion = path === '/gestion' || path.endsWith('/gestion.html');
   // Côté public : on ouvre directement l'espace client (catalogue + réservation)
-  if (!gestion && !/^#espace-client/.test(location.hash)) {
+  // (31/12/2026) seulement sur l'accueil : /location/…, /materiel/… gardent leur adresse
+  if (!gestion && (path === '' || path === '/index.html') && !/^#espace-client/.test(location.hash)) {
     try { history.replaceState(null, '', location.pathname + location.search + '#espace-client'); } catch (_) { location.hash = 'espace-client'; }
   }
 

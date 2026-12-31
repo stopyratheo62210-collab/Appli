@@ -36,7 +36,7 @@ if os.path.exists('head.html'):
 h=re.sub(r'<link rel="preconnect" href="https://fonts\.g[^>]*>\s*','',h)
 h=re.sub(r'<link href="https://fonts\.googleapis\.com/[^>]*>','<link href="/fonts/fonts.css" rel="stylesheet">',h)
 assert 'fonts.googleapis' not in h and 'fonts.gstatic' not in h, "police Google restante"
-h=h.replace('<title>Artois Loc V3 · Gestion</title>','<title>Artois Loc · Location de matériel dans les Hauts-de-France</title>',1)
+h=h.replace('<title>Artois Loc V3 · Gestion</title>','<title>Artois Loc · Location de matériel à Avion (62), Hauts-de-France</title>',1)
 open(dst,'w',encoding='utf-8').write(h)
 PY
 # Page de gestion séparée : son propre manifeste (écran d'accueil → /gestion), pas d'indexation
@@ -117,8 +117,6 @@ User-agent: *
 Disallow: /gestion
 Sitemap: ${SITE%/}/sitemap.xml
 R
-cat > dist/sitemap.xml <<R
-<?xml version="1.0" encoding="UTF-8"?>
-<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9"><url><loc>${SITE%/}/</loc></url></urlset>
-R
+# Pages pour Google (une par fiche, catégorie et page fixe) + sitemap + réécritures Vercel
+python3 seo-pages.py "$URL" "$SITE"
 echo "OK : dist/ prêt ($(du -sh dist | cut -f1))"

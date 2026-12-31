@@ -23,6 +23,6 @@ for d, _, fs in os.walk(root):
         files.append({'file': os.path.relpath(p, root).replace(os.sep, '/'), 'sha': sha, 'size': len(b)})
 print(len(files), 'fichiers envoyés')
 dep = call('POST', '/v13/deployments?skipAutoDetectionConfirmation=1', {
-    'name': 'artois-loc', 'project': 'artois-loc', 'target': 'production', 'files': files,
+    'name': 'artois-loc', 'project': 'artois-loc', **({} if os.environ.get('PREVIEW') else {'target': 'production'}), 'files': files,
     'projectSettings': {'framework': None, 'buildCommand': None, 'installCommand': None, 'outputDirectory': None}})
 print('Déploiement :', dep.get('id'), dep.get('readyState'), 'https://' + dep.get('url', ''))
