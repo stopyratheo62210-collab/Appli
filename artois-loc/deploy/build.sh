@@ -119,4 +119,6 @@ Sitemap: ${SITE%/}/sitemap.xml
 R
 # Pages pour Google (une par fiche, catégorie et page fixe) + sitemap + réécritures Vercel
 python3 seo-pages.py "$URL" "$SITE"
+# Contenu réel de chaque page écrit dans le HTML (lisible par Google sans JavaScript)
+node prerender.js "$SITE" || { echo "ERREUR : contenu des pages Google non écrit"; exit 1; }
 echo "OK : dist/ prêt ($(du -sh dist | cut -f1))"
