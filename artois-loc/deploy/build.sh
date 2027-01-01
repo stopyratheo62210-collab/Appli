@@ -37,6 +37,9 @@ h=re.sub(r'<link rel="preconnect" href="https://fonts\.g[^>]*>\s*','',h)
 h=re.sub(r'<link href="https://fonts\.googleapis\.com/[^>]*>','<link href="/fonts/fonts.css" rel="stylesheet">',h)
 assert 'fonts.googleapis' not in h and 'fonts.gstatic' not in h, "police Google restante"
 h=h.replace('<title>Artois Loc V3 · Gestion</title>','<title>Artois Loc · Location de matériel à Avion (62), Hauts-de-France</title>',1)
+# (01/01/2027) adresses relatives (img/…) toujours depuis la racine, même après /materiel/… ou /location/…
+assert h.count('<head>')==1 and '<base ' not in h
+h=h.replace('<head>','<head>\n<base href="/">',1)
 open(dst,'w',encoding='utf-8').write(h)
 PY
 # Page de gestion séparée : son propre manifeste (écran d'accueil → /gestion), pas d'indexation
