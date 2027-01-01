@@ -16,14 +16,16 @@ src = open('dist/index.html', encoding='utf-8').read()
 import hashlib
 def ext(h, tag, ext_, mk):
     o, c = '<' + tag + '>', '</' + tag + '>'
-    i = h.find(o); j = h.find(c, i)
+    # le plus gros bloc (le code du site), pas les petits blocs de head.html
+    bl = [(m.start(), h.find(c, m.start())) for m in re.finditer(re.escape(o), h)]
+    i, j = max(bl, key=lambda x: x[1] - x[0])
     assert i > 0 and j > i, tag
     body = h[i + len(o):j]
     name = 'site-' + hashlib.sha1(body.encode()).hexdigest()[:10] + ext_
     open('dist/' + name, 'w', encoding='utf-8').write(body)
     return h[:i] + mk('/' + name) + h[j + len(c):]
 assert src.count('<head>') == 1
-src = src.replace('<head>', '<head>\n<base href="/">', 1)  # images et liens relatifs depuis /location/…
+assert '<base href="/">' in src  # ajoutée par build.sh (images et liens relatifs depuis /location/…)
 src = ext(src, 'style', '.css', lambda u: '<link rel="stylesheet" href="' + u + '">')
 src = ext(src, 'script', '.js', lambda u: '<script src="' + u + '"></script>')
 

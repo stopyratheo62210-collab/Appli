@@ -1303,6 +1303,7 @@ document.addEventListener('change',e=>{if(e.target.name==='dvM'){dvMode=e.target
   if(e.target.dataset.addph){addPhotos(e.target)}
 if(e.target.name==='cId'&&e.target.checked){document.querySelectorAll('input[name=cId]').forEach(i=>{if(i!==e.target&&(e.target.value==='Non vérifiée'||i.value==='Non vérifiée'))i.checked=false})}
 if(e.target.name==='rEt'&&e.target.checked){const all=[...document.querySelectorAll('input[name=rEt]')];if(e.target.value.startsWith('Conforme'))all.forEach(i=>{if(i!==e.target)i.checked=false});else all[0].checked=false}if(e.target.matches('input[name=it]'))recalc()});
+document.addEventListener('click',e=>{const g=e.target.closest('a[data-lgto]');if(g){e.preventDefault();const el=document.getElementById(g.dataset.lgto);if(el)el.scrollIntoView({behavior:'smooth',block:'start'});return}});
 document.addEventListener('click',e=>{const a=e.target.closest('a[data-sp]');if(a&&!e.metaKey&&!e.ctrlKey&&!e.shiftKey&&e.button===0){e.preventDefault();siteGo(a.dataset.sp)}});
 document.addEventListener('focusin',e=>{if(e.target.type==='number'){try{e.target.select()}catch(_){}}});
 document.addEventListener('click',async e=>{
@@ -2004,7 +2005,7 @@ let vcSp=null,vcHtml='';
 render();setTimeout(()=>$('#v-accueil').classList.remove('fx'),900);
 (async()=>{
   const timer=setTimeout(()=>{if(!db)$('#banner').innerHTML='<div class="banner">Les données ne sont pas joignables pour l\'instant : ce que tu saisis ne sera pas conservé.</div>'},10000);
-  const cmW=/^#espace-client/.test(location.hash);if(cmW)setCM(true);
+  const cmW=/^#espace-client/.test(location.hash)||!!spFromPath();if(cmW)setCM(true);
   try{assets=await claude.use('assets')}catch(_){assets=null}
   try{mcp=await claude.use('mcp')}catch(_){mcp=null}
   try{db=await claude.use('db')}catch(_){db=null}dbTried=true;
